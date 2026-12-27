@@ -146,6 +146,7 @@ legend,.rotulo{font-weight:700;padding:0;margin-bottom:6px;display:block}
   <form id="ficha">
     <h1>Duas Janelas</h1>
     <p id="intro">Uma salinha para vocês dois, mesmo longe. Crie seu personagem, entre e mande o convite.</p>
+    <div id="colar"><label class="rotulo" for="conviteColado">Recebeu um convite? Cole aqui</label><input type="text" id="conviteColado" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="erroConvite"><p id="erroConvite" role="status" hidden>Este convite está incompleto. Copie o link inteiro da mensagem.</p></div>
     <div><label class="rotulo" for="nome">Seu nome</label><input type="text" id="nome" maxlength="16" required autocomplete="nickname"></div>
     <div id="opcoes" style="display:contents"></div>
     <div class="linha"><button class="forte" id="entrar">Entrar na sala</button><button type="button" id="sortear">Sortear visual</button></div>
@@ -159,12 +160,12 @@ legend,.rotulo{font-weight:700;padding:0;margin-bottom:6px;display:block}
     <div class="topo"><h2>Duas Janelas</h2><p id="estado" role="status"></p>
       <button id="visual">Mudar visual</button><button id="decorar">Decorar</button><button class="forte" id="convite">Copiar convite</button></div>
     <div class="palco" id="palco">
-      <canvas id="cena" width="320" height="200" role="img" aria-label="A casa de vocês, com sala, cozinha e quarto. Toque no chão ou use as setas para andar. Perto de um objeto, dos gatos ou do seu par, aparecem as ações."></canvas>
+      <canvas id="cena" width="320" height="200" role="img" aria-label="A casa de vocês, com sala, cozinha, quarto e quintal. Toque no chão ou use as setas para andar. Perto de um objeto, dos gatos ou do seu par, aparecem as ações."></canvas>
       <div class="placa" style="left:22%"><b id="placaEu"></b><span id="horaEu"></span></div>
       <div class="placa" style="left:78%"><b id="placaPar"></b><span id="horaPar"></span></div>
       <div class="gente" id="balaoEu" aria-hidden="true"></div><div class="gente" id="balaoPar" aria-hidden="true"></div>
       <div class="perto" id="perto" role="group" aria-label="Ações"><div id="botoes" style="display:contents"></div>
-        <label id="som" for="volume" hidden>Volume<input type="range" id="volume" min="0" max="100" value="55"></label></div>
+        <label id="som" for="volume" hidden>Volume<input type="range" id="volume" min="0" max="100" value="70"></label></div>
       <div id="barra" role="group" aria-label="Decorar" hidden></div>
     </div>
   </section>
@@ -210,7 +211,7 @@ const PISOS = ['#c47c48', '#8a5236', '#e0b27a', '#6b4a52', '#a8a0b0', '#7fa7a0']
 const DECOR = { // id: [nome, cômodo, cor inicial, opções]
   parede:   ['Parede', 'sala', '#d9626f', TONS], piso: ['Piso', 'sala', '#c47c48', PISOS],
   sofa:     ['Sofá', 'sala', '#2c4a9a', TONS], tapete: ['Tapete', 'sala', '#e58a94', TONS],
-  cortina:  ['Cortinas', '*', '#ffd45c', TONS], luminaria: ['Luminária', 'sala', '#ffd45c', TONS],
+  cortina:  ['Cortinas', '*', '#ffd45c', TONS], tv: ['TV', 'sala', '#e2574c', TONS],
   vitrola: ['Vitrola', 'sala', '#bfe6e8', TONS],
   azulejo:  ['Azulejos', 'cozinha', '#8fc9c4', TONS], ladrilho: ['Piso', 'cozinha', '#f3d9c4', PISOS],
   armario:  ['Armários', 'cozinha', '#ffd45c', TONS], geladeira: ['Geladeira', 'cozinha', '#e2574c', TONS],
@@ -219,6 +220,8 @@ const DECOR = { // id: [nome, cômodo, cor inicial, opções]
   colcha:   ['Colcha', 'quarto', '#e2574c', TONS], tapeteQ: ['Tapete', 'quarto', '#ffdfe0', TONS],
   roupeiro: ['Guarda-roupa', 'quarto', '#e0b27a', [...PISOS, ...TONS.slice(0, 5)]], abajur: ['Abajur', 'quarto', '#ffd45c', TONS],
   vaso:     ['Vaso da planta', 'quarto', '#a83f33', TONS],
+  grama:    ['Grama', 'quintal', '#5e9d6d', ['#5e9d6d', '#3f8f6b', '#8fb35c', '#c9a24e', '#d8e3ea']], cerca: ['Cerca', 'quintal', '#e0b27a', [...PISOS, ...TONS]],
+  fachada:  ['Casa', 'quintal', '#d9626f', TONS], banco: ['Banco', 'quintal', '#8d4835', [...PISOS, ...TONS]], varal: ['Luzinhas', 'quintal', '#ffd45c', TONS],
 };
 const limparCores = v => Object.fromEntries(Object.entries(DECOR).map(([k, d]) => [k, /^#[0-9a-f]{6}$/.test(v?.[k]) ? v[k] : d[2]]));
 console.assert(limparCores({ sofa: 'red;x' }).sofa === '#2c4a9a' && limparCores({ sofa: '#010203' }).sofa === '#010203', 'limparCores');
@@ -347,10 +350,9 @@ function fundo(g) {
   // quadro: dois pontos no mapa
   r('#35102a', 137, 24, 46, 34); r('#bfe0ee', 140, 27, 40, 28); r('#5e9d6d', 143, 31, 12, 10, 146, 41, 6, 8, 163, 34, 14, 8, 167, 42, 7, 9);
   for (let i = 0; i < 5; i++) r('#fff', 152 + i * 4, 37 - (i % 4 ? 2 : 0), 2, 1); r('#e2315a', 148, 36, 3, 3, 171, 37, 3, 3);
-  // mesinha com luminária e chá
-  r('#6e3427', 54, 104, 44, 5, 57, 109, 4, 17, 91, 109, 4, 17); r('#8d4835', 54, 103, 44, 2);
-  r('#35102a', 65, 94, 2, 9, 61, 102, 10, 2); r(k.luminaria, 60, 84, 12, 4, 58, 88, 16, 6); r(t(k.luminaria, .6), 61, 90, 10, 3);
-  r('#fff', 80, 97, 9, 7, 89, 99, 2, 3); r('#2c4a9a', 80, 99, 9, 2);
+  // TV no rack; a imagem é desenhada a cada quadro
+  r('#35102a', 74, 78, 2, 7, 80, 78, 2, 7); r('#35102a', 53, 84, 48, 29); r(k.tv, 54, 85, 46, 27); r(t(k.tv, .3), 54, 85, 46, 1); r(t(k.tv, -.3), 54, 110, 46, 2); r('#1a0d18', 57, 87, 40, 23);
+  r('#6e3427', 50, 113, 54, 11, 53, 124, 4, 4, 97, 124, 4, 4); r('#8d4835', 50, 112, 54, 3); r('#4f2119', 54, 117, 21, 5, 79, 117, 21, 5); r('#fff', 57, 119, 8, 2); r('#2c4a9a', 82, 118, 5, 4);
   // sofá
   r(t(k.sofa, -.35), 110, 88, 100, 40); r(k.sofa, 112, 84, 96, 32); r(t(k.sofa, .12), 114, 86, 45, 24, 161, 86, 45, 24);
   r(t(k.sofa, .26), 114, 86, 45, 2, 161, 86, 45, 2); r(t(k.sofa, .12), 116, 110, 43, 9, 161, 110, 43, 9); r(t(k.sofa, -.35), 116, 119, 88, 7);
@@ -368,7 +370,7 @@ function fundoCozinha(g) {
   r(k.azulejo, 0, 0, 320, 114); for (let i = 0; i < 320; i += 16) r(t(k.azulejo, -.09), i, 0, 1, 108); for (let i = 10; i < 108; i += 16) r(t(k.azulejo, -.09), 0, i, 320, 1);
   r('#fff1ea', 0, 108, 320, 6); r(t(k.azulejo, -.3), 0, 113, 320, 1);
   r(k.ladrilho, 0, 114, 320, 86); for (let y = 114, i = 0; y < 200; y += 14, i++) for (let x = i % 2 * 20; x < 320; x += 40) r(t(k.ladrilho, -.13), x, y, 20, 14);
-  arco(g, 0, k.parede, k.piso);
+  arco(g, 0, k.parede, k.piso); arco(g, 298, '#7cc4f0', k.grama);
   // armários de cima
   r(t(k.armario, -.35), 138, 18, 66, 36); for (const x of [140, 172]) { r(k.armario, x, 20, 30, 32); r(t(k.armario, .3), x, 20, 30, 1); r('#35102a', x + (x < 150 ? 25 : 3), 38, 2, 6) }
   // bancada e pia
@@ -380,7 +382,7 @@ function fundoCozinha(g) {
   // geladeira
   r('#35102a', 214, 38, 42, 91); r(k.geladeira, 216, 40, 38, 32, 216, 74, 38, 50); r(t(k.geladeira, .3), 216, 40, 38, 2, 216, 74, 38, 2, 218, 44, 2, 24, 218, 78, 2, 40); r('#fff1ea', 247, 52, 3, 14, 247, 80, 3, 16); r('#fff', 226, 50, 9, 11); r('#e2315a', 229, 54, 3, 3); r('#ffd45c', 238, 84, 4, 4);
   // prateleira
-  r('#6e3427', 266, 74, 46, 4, 266, 46, 46, 4); r('#ffd45c', 270, 64, 8, 10); r('#e2574c', 281, 62, 8, 12); r('#fff1ea', 292, 66, 9, 8); r('#3f8f6b', 294, 58, 5, 8); r('#2c4a9a', 270, 36, 10, 10); r('#fff1ea', 284, 38, 10, 8, 297, 38, 10, 8); r('#35102a', 270, 63, 8, 1, 281, 61, 8, 1);
+r('#6e3427', 259, 74, 34, 4, 259, 46, 34, 4); r('#ffd45c', 261, 64, 7, 10); r('#e2574c', 271, 62, 7, 12); r('#fff1ea', 281, 66, 9, 8); r('#3f8f6b', 283, 58, 5, 8); r('#2c4a9a', 261, 36, 9, 10); r('#fff1ea', 274, 38, 8, 8, 284, 38, 8, 8); r('#35102a', 261, 63, 7, 1, 271, 61, 7, 1);
 }
 function fundoQuarto(g) {
   const r = (c, ...q) => { g.fillStyle = c; for (let i = 0; i < q.length; i += 4) g.fillRect(q[i], q[i+1], q[i+2], q[i+3]) }, k = casa.cores, t = sombrear;
@@ -410,15 +412,126 @@ function colcha(g) {
   r('#8d4835', 108, 162, 104, 4);
 }
 function sono(g, x, y, t) { for (let i = 0; i < 2; i++) { const p = calmo ? .4 + i * .3 : (t / 2600 + i * .5) % 1, a = x + 9 + p * 8 | 0, b = y - 42 - p * 16 | 0; g.globalAlpha = 1 - p; g.fillStyle = '#fff'; g.fillRect(a, b, 4, 1); g.fillRect(a + 2, b + 1, 1, 1); g.fillRect(a + 1, b + 2, 1, 1); g.fillRect(a, b + 3, 4, 1) } g.globalAlpha = 1 }
+/* ---------- TV ---------- */
+const rets = g => (c, ...q) => { g.fillStyle = c; for (let i = 0; i < q.length; i += 4) g.fillRect(q[i], q[i+1], q[i+2], q[i+3]) };
+const imagem = tela(160, 90);
+const CANAIS = [
+  ['Aquário', (r, s) => {
+    r('#1f6f9c', 0, 0, 160, 30); r('#1a5f8c', 0, 30, 160, 30); r('#164f7a', 0, 60, 160, 30); r('#e0c58a', 0, 80, 160, 10); r('#c9a965', 0, 80, 160, 2);
+    for (let i = 0; i < 7; i++) for (let k = 0; k < 6 + i % 3 * 2; k++) r(i % 2 ? '#3f8f6b' : '#5e9d6d', 8 + i * 23 + Math.round(Math.sin(s * 1.2 + k * .6 + i) * 2), 77 - k * 4, 4, 5);
+    r('#a85c43', 112, 66, 22, 15, 116, 62, 14, 4); r('#35102a', 118, 72, 9, 9);
+    for (let i = 0; i < 6; i++) { const v = 9 + i * 3, d = i % 2 ? 1 : -1, x = Math.round(((s * v + i * 47) % 200) - 20), a = d > 0 ? x : 160 - x, y = Math.round(14 + i * 9 + Math.sin(s + i) * 3), c = ['#ffd45c', '#e2574c', '#fff1ea', '#ee8b34', '#f29aa5', '#8fc9c4'][i], q = (o, w) => d > 0 ? a + o : a - o - w;
+      r(c, q(0, 12), y, 12, 7, q(-5, 5), y + 1 + Math.round(Math.sin(s * 9 + i)), 5, 5); r(sombrear(c, -.25), q(4, 3), y, 3, 7); r('#1a0d18', q(9, 2), y + 2, 2, 2) }
+    for (let i = 0; i < 6; i++) r('#bfe6f8', 20 + i * 24 + Math.round(Math.sin(s * 2 + i) * 2), 80 - Math.round((s * 14 + i * 31) % 80), 2, 2) }],
+  ['Lareira', (r, s) => {
+    r('#7c3a34', 0, 0, 160, 90); for (let y = 0, i = 0; y < 90; y += 10, i++) { r('#5f2a28', 0, y, 160, 1); for (let x = i % 2 * 12; x < 160; x += 24) r('#5f2a28', x, y, 1, 10) }
+    r('#35102a', 0, 8, 160, 7); r('#8d4835', 0, 6, 160, 5); r('#1a0d18', 26, 22, 108, 68); r('#3a1a22', 32, 28, 96, 62);
+    [['#e2574c', 40, 38, 80], ['#ee8b34', 29, 48, 64], ['#ffd45c', 18, 58, 44], ['#fff3b8', 8, 68, 24]].forEach(([c, alt, x0, w], k) => { for (let i = 0; i < w; i += 4) { const m = 1 - Math.abs(i / w - .5) * 1.7, h = Math.round(alt * m * (.7 + .3 * Math.sin(s * (5 + k) + i * .7)) + 3); r(c, x0 + i, 80 - h, 4, h) } });
+    r('#5a2c22', 44, 78, 72, 7); r('#8d4835', 44, 78, 72, 2); r('#35102a', 52, 84, 60, 6); for (let i = 0; i < 5; i++) r('#ffd45c', 50 + i * 14 + Math.round(Math.sin(s * 2 + i * 2) * 4), 74 - Math.round((s * 18 + i * 17) % 44), 1, 1) }],
+  ['Viagem de trem', (r, s) => {
+    r('#4b4f9f', 0, 0, 160, 22); r('#e0708a', 0, 22, 160, 18); r('#ffb067', 0, 40, 160, 20); r('#fff0a8', 112, 28, 14, 18, 110, 30, 18, 14);
+    const faixa = (v, passo, f) => { for (let i = -1; i < 160 / passo + 2; i++) { const n = i + Math.floor(s * v / passo); f(Math.round(i * passo - (s * v) % passo), mistura(n + passo) % 100) } };
+    faixa(4, 40, (x, n) => { const h = 14 + n % 14; for (let k = 0; k < h; k += 2) r('#6d4a86', x + k, 60 - k, 56 - k * 2, 2) }); r('#59335f', 0, 58, 160, 8);
+    faixa(16, 26, (x, n) => { r('#3b2350', x, 66 - n % 9 - 12, 12, 14 + n % 9); r('#3b2350', x + 3, 62 - n % 9 - 12, 6, 5) }); r('#4a2f52', 0, 64, 160, 26);
+    faixa(16, 74, (x, n) => { r('#2a1a3a', x, 56, 14, 11, x + 2, 52, 10, 4); r('#ffd45c', x + 3, 59, 3, 3, x + 8, 59, 3, 3) });
+    faixa(90, 86, x => r('#1a0d18', x, 12, 4, 78, x - 8, 18, 20, 3)); r('#1a0d18', 0, 20, 160, 1); faixa(120, 18, x => r('#35102a', x, 82, 10, 4)); r('#8b93a8', 0, 80, 160, 2) }],
+  ['O gato e a borboleta', (r, s, c) => {
+    r('#7cc4f0', 0, 0, 160, 60); r('#fff', 20, 12, 26, 6, 27, 8, 12, 5, 104, 20, 22, 5); r('#8fb35c', 0, 58, 160, 32); r('#5e9d6d', 0, 76, 160, 14);
+    for (let i = 0; i < 9; i++) { r('#3f8f6b', 9 + i * 18, 66, 1, 7); r(['#e2315a', '#ffd45c', '#fff'][i % 3], 8 + i * 18, 63, 3, 3) }
+    const volta = Math.floor(s / 12), p = s % 12, v = volta % 2 ? -1 : 1, x = v > 0 ? p * 20 - 40 : 200 - p * 20, pulo = Math.max(0, Math.sin(p * 2.6)) * 12, bx = Math.round(x + v * 34), by = Math.round(36 + Math.sin(p * 2.6 + .5) * 12), asa = Math.sin(s * 16) > 0 ? 5 : 2;
+    gatoAndando(c, s * 1000, { x, y: 80 - pulo, vira: v > 0 ? 1 : 0, manchas: volta % 4 > 1 }); r('#e2315a', bx - asa, by, asa, 5, bx + 2, by, asa, 5); r('#35102a', bx, by - 1, 2, 7) }],
+  ['Dois no espaço', (r, s) => {
+    r('#0f1230', 0, 0, 160, 90); for (let i = 0; i < 46; i++) r(i % 5 ? '#8f97d0' : '#fff', 160 - (Math.round(s * (2 + i % 3 * 3)) + i * 37) % 162, i * 53 % 90, i % 7 ? 1 : 2, 1);
+    const disco = (x, y, a, c) => { for (let k = -a; k <= a; k++) { const w = Math.round(Math.sqrt(a * a - k * k)); r(c, x - w, y + k, w * 2, 1) } };
+    disco(122, 26, 17, '#c9608a'); disco(118, 23, 11, '#e0809f'); r('#ffd9a0', 96, 27, 52, 2, 100, 25, 6, 2, 138, 29, 6, 2); disco(24, 84, 22, '#8b93a8'); disco(20, 78, 4, '#6b738a'); disco(34, 82, 3, '#6b738a');
+    const y = 44 + Math.round(Math.sin(s * .8) * 5), x = 62 + Math.round(Math.sin(s * .35) * 12); r('#ee8b34', x - 13 - Math.round(Math.sin(s * 20) * 2), y + 4, 12, 8); r('#ffd45c', x - 7, y + 6, 7, 4);
+    r('#e2574c', x - 3, y - 4, 9, 6, x - 3, y + 14, 9, 6, x + 34, y + 2, 5, 12, x + 39, y + 5, 3, 6); r('#fff1ea', x, y, 34, 16); r('#35102a', x + 6, y + 3, 9, 9, x + 19, y + 3, 9, 9); r('#8fc9c4', x + 7, y + 4, 7, 7, x + 20, y + 4, 7, 7); r('#f2bd94', x + 9, y + 6, 4, 5); r('#9b5c3a', x + 22, y + 6, 4, 5); r('#e2315a', x + 16, y - 7 - Math.round(s * 3 % 5), 3, 3) }],
+];
+let tv = { liga: false, canal: 0 };
+const lerTv = m => { if (m && typeof m === 'object') tv = { liga: !!m.liga, canal: Math.floor(lim(m.canal, 0, CANAIS.length - 1)) } };
+const mudarTv = m => { Object.assign(tv, m); enviar({ t: 'tv', tv }); if (tv.liga) aviso('Na TV: ' + CANAIS[tv.canal][0] + '.') };
+const naTv = () => { const c = imagem.getContext('2d'), s = Date.now() / 1000 % 86400; CANAIS[tv.canal][1](rets(c), calmo ? Math.floor(s / 4) * 4 : s, c); return imagem }; // o relógio do mundo mantém os dois na mesma cena
+// Sentados no sofá com a TV ligada, a cena vira a visão de quem está atrás do sofá.
+const assistindo = () => tv.liga && !decorando && eu.comodo === 'sala' && eu.sentado && !eu.passo;
+const noSofa = q => q.x < 160 ? 128 : 192;
+function cinema(g, t) {
+  const r = rets(g), k = casa.cores, m = sombrear, brilho = ['#4fa9e6', '#ff9a3d', '#e0708a', '#b9e4f7', '#8f97d0'][tv.canal];
+  r(m(k.parede, -.62), 0, 0, 320, 200); for (let x = 6; x < 320; x += 16) r(m(k.parede, -.66), x, 0, 6, 112); r(m(k.piso, -.6), 0, 112, 320, 88); r(m(k.piso, -.68), 0, 124, 320, 1, 0, 138, 320, 1);
+  g.globalAlpha = .1; for (const a of [14, 30, 48]) r(brilho, 74 - a, 0, 172 + a * 2, 102 + a * .6); g.globalAlpha = 1;
+  r('#35102a', 60, 104, 200, 16); r('#6e3427', 62, 106, 196, 12); r('#35102a', 74, 1, 172, 102); r(m(k.tv, -.25), 76, 2, 168, 99); r('#1a0d18', 78, 4, 164, 94); g.drawImage(naTv(), 80, 6);
+  for (const q of [par, eu]) if (q && q.comodo === 'sala' && q.sentado && !q.passo) {
+    const o = q === eu ? par : eu, j = junto && perto() && o.sentado, lado = noSofa(q) < 160 ? 1 : -1, x = noSofa(q) + (j ? lado * (junto.tipo === 'beijo' ? 13 : 16) : 0);
+    g.save(); g.imageSmoothingEnabled = false; g.scale(2, 2); pessoa(g, x / 2, 99, q.visual, { vista: 'c', dir: lado, pose: j && junto.tipo === 'beijo' ? 'beijo' : '' }); g.restore();
+  }
+  const c = m(k.sofa, -.3); r('#35102a', 62, 154, 196, 46); r(c, 64, 156, 192, 44); r(m(k.sofa, -.05), 64, 156, 192, 4); r(m(k.sofa, -.45), 159, 160, 2, 40); r('#35102a', 46, 164, 20, 36, 254, 164, 20, 36); r(c, 48, 166, 16, 34, 256, 166, 16, 34); r(m(k.sofa, -.05), 48, 166, 16, 4, 256, 166, 16, 4);
+}
+
+/* ---------- quintal ---------- */
+const FLORES = ['#e2315a', '#ffd45c', '#ffffff', '#8c59b5', '#ee8b34'], CANTEIRO = [222, 243, 264, 285], SEDE = 36e5; // uma rega por hora; com três, abre
+let fogo = false, noite = {};
+const limparFlor = m => ({ v: lim(m?.v, 0, 1e15), fase: Math.floor(lim(m?.fase, 0, 3)), cor: Math.floor(lim(m?.cor, 0, FLORES.length - 1)), agua: lim(m?.agua, 0, 1e15) });
+let jardim = null;
+function lerFlor(i, m) { const f = limparFlor(m); if (!jardim[i] || f.v <= jardim[i].v) return false; jardim[i] = f; guardar('duas-janelas-jardim-' + codigo, JSON.stringify(jardim)); return true }
+function mudarFlor(i, m, ato) { const f = { ...jardim[i], ...m, v: Math.max(Date.now(), jardim[i].v + 1) }; if (lerFlor(i, f)) enviar({ t: 'flor', i, flor: f, ato }) }
+const sede = f => f.fase > 0 && f.fase < 3 && Date.now() - f.agua > SEDE;
+function canteiroAcoes() {
+  const i = CANTEIRO.reduce((m, x, k) => Math.abs(x - eu.x) < Math.abs(CANTEIRO[m] - eu.x) ? k : m, 0), f = jardim[i];
+  if (!f.fase) return [['Plantar uma flor', () => { mudarFlor(i, { fase: 1, cor: Math.random() * FLORES.length | 0, agua: 0 }, 'plantou'); aviso('Você plantou uma flor. Regue para ela crescer.') }]];
+  if (f.fase === 3) return [['Colher para ' + (par ? par.nome : 'o seu par'), () => { mudarFlor(i, { fase: 0 }, 'colheu'); soltar(eu); aviso('Você colheu uma flor' + (par ? ' para ' + par.nome : '') + '.') }]];
+  return sede(f) ? [['Regar', () => { mudarFlor(i, { fase: f.fase + 1, agua: Date.now() }, 'regou'); amor(CANTEIRO[i], 112, 'quintal'); aviso(jardim[i].fase === 3 ? 'A flor abriu!' : 'Regada. Daqui a uma hora ela pede água de novo.') }]] : [];
+}
+function ceuAberto(g, t) {
+  const { h } = relogio(eu.fuso), r = rets(g), escuroLa = h < 5 || h >= 20, cs = ceu(h);
+  cs.forEach((c, i) => r(c, 0, i * 30, 320, 30));
+  if (escuroLa) {
+    for (let i = 0; i < 60; i++) r(i % 4 ? '#c9d0ff' : '#fff', i * 97 % 320, i * 41 % 78, 1, 1, ...(i % 11 ? [] : [i * 97 % 320 - 1, i * 41 % 78, 3, 1, i * 97 % 320, i * 41 % 78 - 1, 1, 3]));
+    r('#fff6d6', 252, 14, 14, 18, 250, 16, 18, 14); r('#e3d3a4', 255, 20, 3, 3, 261, 25, 3, 2);
+    const e = Date.now() % 24000 / 900, n = mistura(Math.floor(Date.now() / 24000)); if (e < 1 && !calmo) for (let k = 0; k < 9; k++) { g.globalAlpha = 1 - k / 9; r('#fff', (90 + n % 160 - e * 70 + k * 3) | 0, (8 + n % 24 + e * 34 - k * 1.5) | 0, 2, 1) } g.globalAlpha = 1; // estrela cadente
+  } else { const p = (h - 5) / 15, x = 60 + p * 230 | 0, y = 56 - Math.sin(p * Math.PI) * 44 | 0; r('#fff0a8', x, y + 2, 18, 14, x + 2, y, 14, 18); for (let i = 0; i < 3; i++) { const a = ((calmo ? 0 : t / 900) + i * 130) % 380 - 50 | 0; r('#ffffffcc', a, 18 + i * 14, 34, 6, a + 8, 14 + i * 14, 16, 5) } }
+}
+function fundoQuintal(g) {
+  g.clearRect(0, 0, 320, 200); const r = rets(g), k = casa.cores, t = sombrear;
+  for (let i = 0; i < 9; i++) { const x = 40 + i * 34, a = 26 + i * 7 % 13; r('#2f6b57', x, 92 - a, 24, a, x + 4, 87 - a, 16, 6); r('#3f8f6b', x + 3, 92 - a + 3, 7, 4, x + 13, 92 - a + 9, 6, 3) }
+  for (let x = 44; x < 320; x += 12) { r(t(k.cerca, -.3), x, 80, 11, 36); r(k.cerca, x, 82, 10, 34, x + 2, 79, 6, 3) } r(t(k.cerca, -.2), 44, 90, 276, 3, 44, 104, 276, 3);
+  r(k.grama, 0, 114, 320, 86); r(t(k.grama, -.2), 0, 114, 320, 2); for (let i = 0; i < 70; i++) r(t(k.grama, i % 2 ? -.14 : .18), i * 83 % 318, 120 + i * 47 % 78, 1, 3, i * 83 % 318 + 2, 121 + i * 47 % 78, 1, 2);
+  for (let i = 0; i < 5; i++) r('#d8c2c4', 14 + i * 21, 126 + i * 7, 15, 6), r('#b79aa8', 14 + i * 21, 131 + i * 7, 15, 1);
+  // a casa por fora
+  r(k.fachada, 0, 10, 44, 104); for (let y = 18; y < 112; y += 8) r(t(k.fachada, -.12), 0, y, 44, 1); r('#35102a', 0, 6, 52, 4); r('#7c2238', 0, 0, 50, 7); r('#fff1ea', 40, 10, 4, 104); arco(g, 0, k.azulejo, k.ladrilho);
+  r('#ffd45c', 30, 60, 6, 8); r('#35102a', 30, 58, 6, 2);
+  r('#6e3427', 308, 34, 4, 82); // poste das luzinhas
+}
+const FIO = x => 22 + (x - 44) / 264 * 14 + Math.sin((x - 44) / 264 * Math.PI) * 16;
+function varal(g) { const r = rets(g), c = casa.cores.varal; for (let x = 44; x < 308; x += 2) r('#35102a', x, FIO(x) | 0, 2, 1); for (let x = 58, i = 0; x < 304; x += 22, i++) { const y = FIO(x) | 0; r('#35102a', x, y, 2, 3); r(c, x - 1, y + 3, 4, 5); r(sombrear(c, .6), x, y + 4, 1, 2) } }
+function banco(g) { const r = rets(g), c = casa.cores.banco; r('#35102a40', 122, 152, 76, 3); r('#35102a', 122, 137, 76, 13, 128, 149, 8, 5, 184, 149, 8, 5); r(c, 123, 138, 74, 11); r(sombrear(c, .25), 123, 138, 74, 3); r(sombrear(c, -.25), 130, 143, 14, 1, 156, 145, 20, 1); r('#e0b27a', 123, 139, 5, 9, 192, 139, 5, 9) }
+function fogueira(g, t) {
+  const r = rets(g), s = calmo ? 1 : t / 1000; r('#35102a40', 140, 176, 40, 4); for (let i = 0; i < 7; i++) r(i % 2 ? '#8b93a8' : '#6b738a', 141 + i * 5.5 | 0, 172 + (i % 6 ? 2 : 0), 6, 5); r('#5a2c22', 147, 168, 26, 4); r('#8d4835', 150, 165, 20, 4);
+  if (fogo) [['#e2574c', 24, 148, 24], ['#ee8b34', 18, 151, 18], ['#ffd45c', 11, 154, 12]].forEach(([c, alt, x, w], q) => { for (let i = 0; i < w; i += 3) { const h = Math.round(alt * (1 - Math.abs((i + 1.5) / w - .5) * 1.6) * (.7 + .3 * Math.sin(s * (6 + q) + i))) + 2; r(c, x + i, 169 - h, 3, h) } });
+  if (fogo && !calmo) for (let i = 0; i < 4; i++) r('#ffd45c', 152 + i * 5 + Math.round(Math.sin(s * 2 + i * 2) * 3), 150 - Math.round((s * 16 + i * 13) % 34), 1, 1);
+}
+function canteiro(g) {
+  const r = rets(g); r('#35102a', 208, 124, 90, 14); r('#6e3427', 209, 125, 88, 12); r('#4f2119', 211, 127, 84, 8);
+  jardim.forEach((f, i) => { const x = CANTEIRO[i], c = FLORES[f.cor]; if (!f.fase) return r('#8d4835', x - 4, 129, 8, 2);
+    if (f.fase === 1) r('#5e9d6d', x, 125, 1, 5, x - 3, 124, 3, 2, x + 1, 123, 3, 2);
+    if (f.fase === 2) r('#3f8f6b', x, 116, 2, 14, x - 4, 122, 4, 2, x + 2, 119, 4, 2), r(c, x - 1, 112, 4, 5);
+    if (f.fase === 3) r('#3f8f6b', x, 110, 2, 20, x - 5, 120, 5, 3, x + 2, 116, 5, 3), r('#35102a', x - 6, 98, 14, 14), r(c, x - 2, 99, 6, 12, x - 5, 102, 12, 6), r('#ffb25e', x - 1, 103, 4, 4);
+    if (sede(f)) r('#35102a', x - 3, 100, 8, 9), r('#8fc3e2', x - 2, 104, 6, 4, x - 1, 102, 4, 2, x, 101, 2, 1) });
+}
+function anoitecer(g) { // escuridão com clareiras em volta da fogueira, das luzinhas e da porta
+  const n = noite[fogo] ||= (() => { const m = tela(320, 200), c = m.getContext('2d'); fundoQuintal(c); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#0c103878'; c.fillRect(0, 0, 320, 200); c.globalCompositeOperation = 'destination-out';
+    const clarao = (x, y, a, f) => { for (const q of [1, .75, .5, .3]) { c.globalAlpha = f; c.beginPath(); c.ellipse(x, y, a * q, a * q * .7, 0, 0, 7); c.fill() } };
+    if (fogo) clarao(160, 164, 104, .42); for (let x = 58; x < 304; x += 22) clarao(x, FIO(x) + 5, 17, .3); clarao(14, 116, 22, .22); return m })(); g.drawImage(n, 0, 0); }
+
 let luz = true;
-const cenarios = { sala: tela(320, 200), cozinha: tela(320, 200), quarto: tela(320, 200) };
+const cenarios = { quintal: tela(320, 200), sala: tela(320, 200), cozinha: tela(320, 200), quarto: tela(320, 200) };
 // Um mapa por cômodo diz a que objeto pertence cada ponto da cena: pinta de duas cores e vê o que mudou.
-const GRANDES = ['parede', 'piso', 'azulejo', 'ladrilho', 'paredeQ', 'pisoQ'], doComodo = c => Object.keys(DECOR).filter(k => DECOR[k][1] === c || DECOR[k][1] === '*');
+const GRANDES = ['parede', 'piso', 'azulejo', 'ladrilho', 'paredeQ', 'pisoQ', 'grama', 'cerca', 'fachada'], doComodo = c => Object.keys(DECOR).filter(k => DECOR[k][1] === c || DECOR[k][1] === '*' && c !== 'quintal');
 function montar(g, c) {
   if (c === 'sala') { fundo(g); janela(g, 31, 14, eu.fuso, 0); janela(g, 211, 14, eu.fuso, 0) }
   if (c === 'cozinha') { fundoCozinha(g); janela(g, 42, 12, eu.fuso, 0); mesa(g) }
   if (c === 'quarto') { fundoQuarto(g); janela(g, 121, 9, eu.fuso, 0); abajur(g); colcha(g) }
+  if (c === 'quintal') { g.fillStyle = '#7cc4f0'; g.fillRect(0, 0, 320, 200); g.drawImage(quintalNovo(), 0, 0); varal(g); banco(g) }
 }
+const quintalNovo = () => { const m = tela(320, 200); fundoQuintal(m.getContext('2d')); return m };
 const mapas = {};
 function mapa(c) {
   if (mapas[c]) return mapas[c];
@@ -432,7 +545,7 @@ function mapa(c) {
     for (let i = 0; i < 64000; i++) if (dono[i] === k) h.clearRect(i % 320, i / 320 | 0, 1, 1) }
   return mapas[c] = { dono, contornos };
 }
-const pintar = () => { fundo(cenarios.sala.getContext('2d')); fundoCozinha(cenarios.cozinha.getContext('2d')); fundoQuarto(cenarios.quarto.getContext('2d')) };
+const pintar = () => { fundo(cenarios.sala.getContext('2d')); fundoCozinha(cenarios.cozinha.getContext('2d')); fundoQuarto(cenarios.quarto.getContext('2d')); fundoQuintal(cenarios.quintal.getContext('2d')) };
 pintar();
 
 /* ---------- cozinha ---------- */
@@ -464,8 +577,9 @@ function vitrola(g, t) {
 // vira: 1 olha para a direita. feliz: até quando está acordado, curtindo o carinho.
 const GATOS = [{ x: 254, y: 180, vira: 0, feliz: 0, comodo: 'sala' }, { x: 58, y: 188, vira: 1, feliz: 0, comodo: 'sala', manchas: true }];
 // O passeio sai do relógio do mundo, então os dois veem os gatos no mesmo lugar sem trocar mensagens.
-const LUGARES = [['sala', 200, 180], ['sala', 58, 188], ['sala', 262, 178], ['sala', 120, 172], ['cozinha', 60, 180], ['cozinha', 284, 160], ['cozinha', 110, 188], ['quarto', 132, 148, 1], ['quarto', 190, 150, 1], ['quarto', 84, 192], ['quarto', 262, 186]];
-const PORTAS = { sala: { quarto: 10, cozinha: 310 }, quarto: { sala: 310 }, cozinha: { sala: 10 } }, SONECA = 45000;
+const LUGARES = [['sala', 200, 180], ['sala', 58, 188], ['sala', 262, 178], ['sala', 120, 172], ['cozinha', 60, 180], ['cozinha', 284, 160], ['cozinha', 110, 188], ['quarto', 132, 148, 1], ['quarto', 190, 150, 1], ['quarto', 84, 192], ['quarto', 262, 186], ['quintal', 206, 186], ['quintal', 104, 184], ['quintal', 74, 150]];
+const FILA = ['quarto', 'sala', 'cozinha', 'quintal'], PORTAS = { sala: { quarto: 10, cozinha: 310 }, quarto: { sala: 310 }, cozinha: { sala: 10, quintal: 310 }, quintal: { cozinha: 10 } }, // os cômodos ficam em fila
+  SONECA = 45000;
 const mistura = n => { n = Math.imul(n ^ n >>> 15, 0x2c1b3c6d); n = Math.imul(n ^ n >>> 12, 0x297a2d39); return (n ^ n >>> 15) >>> 0 };
 function lugar(i, n) { const p = mistura(n * 2) % LUGARES.length; if (!i) return LUGARES[p]; const q = mistura(n * 2 + 1) % LUGARES.length; return LUGARES[q === p ? (q + 1) % LUGARES.length : q] }
 function ondeGato(i, agora) {
@@ -473,7 +587,7 @@ function ondeGato(i, agora) {
   if (de !== para) {
     let [c, x, y] = de; const vai = (a, b) => { trechos.push([c, x, y, a, b]); x = a; y = b };
     if (de[3]) vai(x, 180);
-    while (c !== para[0]) { const prox = c === 'sala' ? para[0] : 'sala'; vai(PORTAS[c][prox], 136); x = PORTAS[prox][c]; c = prox }
+    while (c !== para[0]) { const i = FILA.indexOf(c), prox = FILA[i + Math.sign(FILA.indexOf(para[0]) - i)]; vai(PORTAS[c][prox], 136); x = PORTAS[prox][c]; c = prox }
     if (para[3]) vai(para[1], 180);
     vai(para[1], para[2]);
   }
@@ -507,18 +621,34 @@ function gatoAndando(g, t, q) {
 function coracao(g, x, y, a) { x |= 0; y |= 0; g.globalAlpha = a; g.fillStyle = '#e2315a'; g.fillRect(x-3, y, 3, 3); g.fillRect(x+1, y, 3, 3); g.fillRect(x-3, y+1, 7, 2); g.fillRect(x-2, y+3, 5, 1); g.fillRect(x-1, y+4, 3, 1); g.fillRect(x, y+5, 1, 1); g.fillStyle = '#fff'; g.fillRect(x-2, y+1, 1, 1); g.globalAlpha = 1 }
 
 /* ---------- lo-fi gerado no navegador ---------- */
+// ac: um acorde por compasso, começando pelo baixo. mel: notas do improviso. bumbo, caixa: em que passos (de 16) batem.
+const FAIXAS = [
+  { nome: 'Janela aberta', bpm: 72, mel: [72,74,76,79,81,84], bumbo: [0,7], caixa: [4,12], ac: [[50,65,69,72,76],[43,65,69,71,76],[48,64,67,71,74],[45,64,67,72,79],[41,64,67,69,72],[40,62,67,71,74],[50,65,69,72,76],[43,65,68,71,77]] },
+  { nome: 'Chuva no telhado', bpm: 62, chuva: .05, mel: [69,72,74,76,79,81], bumbo: [0], caixa: [8], ac: [[45,60,64,67,71],[41,57,60,64,67],[48,59,64,67,71],[43,59,62,64,67],[45,60,64,67,71],[50,60,64,65,69],[40,59,62,64,67],[40,59,62,64,68]] },
+  { nome: 'Café das quatro', bpm: 84, mel: [72,74,77,79,81,84], bumbo: [0,6,10], caixa: [4,12], ac: [[43,58,62,65,69],[48,58,62,64,69],[41,57,60,64,67],[50,60,63,66,69],[43,58,62,65,69],[48,58,62,64,69],[45,60,64,67,72],[50,60,64,66,69]] },
+  { nome: 'Luz de abajur', bpm: 56, caixinha: true, mel: [74,76,79,81,83,86], bumbo: [], caixa: [], ac: [[43,59,62,66,71],[40,59,62,66,67],[48,59,64,67,71],[50,57,62,66,71],[43,59,62,66,71],[47,57,62,66,69],[48,59,64,67,71],[50,60,62,66,69]] },
+  { nome: 'Trem da noite', bpm: 90, mel: [74,77,79,81,84,86], bumbo: [0,3,8,11], caixa: [4,12], ac: [[50,60,64,65,69],[43,59,64,65,69],[50,60,64,65,69],[43,59,64,65,69],[46,57,62,65,69],[48,57,60,64,67],[50,60,64,65,69],[45,61,64,67,69]] },
+];
 const som = {
-  ligado: false, ctx: null, vol: .55, BEAT: 60 / 72 / 4,
+  ligado: false, ctx: null, vol: .7, pulo: 0, tocando: -1,
+  // A cada 3 minutos vem a próxima, pelo relógio do mundo; "pulo" conta as trocas feitas na vitrola.
+  qual() { return (Math.floor(Date.now() / 180000) + this.pulo) % FAIXAS.length },
   iniciar() {
     if (this.ctx) return;
     const a = this.ctx = new (window.AudioContext || webkitAudioContext)();
+    // O iPhone cala o som da página quando a chave está no silencioso; pedir "playback" o trata como tocador de música.
+    if (navigator.audioSession) try { navigator.audioSession.type = 'playback' } catch {}
+    else if (/iP(hone|ad|od)/.test(navigator.userAgent)) { const m = this.mudo = new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACA' + 'gICA'.repeat(266) + 'gIA='); m.loop = true; m.play().catch(() => {}) } // iOS antigo: um áudio mudo faz o mesmo efeito
+    setTimeout(() => { if (this.ligado && a.state !== 'running') aviso('O navegador segurou a música. Toque em qualquer lugar da sala para ela começar.') }, 1500);
     this.saida = a.createGain(); this.saida.gain.value = 0;
-    const comp = a.createDynamicsCompressor(); this.saida.connect(comp).connect(a.destination);
-    this.mix = a.createBiquadFilter(); this.mix.type = 'lowpass'; this.mix.frequency.value = 2400; this.mix.connect(this.saida);
+    const comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 10; comp.release.value = .2; const teto = a.createGain(); macio = a.createWaveShaper(); teto.gain.value = .5; macio.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.8)); this.saida.connect(comp).connect(teto).connect(macio).connect(a.destination); // nunca passa de 0,95, então não estoura
+    this.mix = a.createBiquadFilter(); this.mix.type = 'lowpass'; this.mix.frequency.value = 3200; this.mix.connect(this.saida);
     this.ruido = a.createBuffer(1, a.sampleRate, a.sampleRate); const n = this.ruido.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
     const vin = a.createBuffer(1, a.sampleRate * 5, a.sampleRate), v = vin.getChannelData(0);
     for (let i = 0; i < v.length; i++) v[i] = (Math.random() - .5) * .012 + (Math.random() < .00012 ? (Math.random() - .5) * .5 : 0);
     const chiado = a.createBufferSource(); chiado.buffer = vin; chiado.loop = true; chiado.connect(this.saida); chiado.start();
+    const agua = a.createBuffer(1, a.sampleRate * 4, a.sampleRate), w = agua.getChannelData(0); for (let i = 0; i < w.length; i++) w[i] = Math.random() * 2 - 1;
+    const cai = a.createBufferSource(), fc = a.createBiquadFilter(); this.chuva = a.createGain(); this.chuva.gain.value = 0; cai.buffer = agua; cai.loop = true; fc.type = 'lowpass'; fc.frequency.value = 1500; cai.connect(fc).connect(this.chuva).connect(this.saida); cai.start();
     setInterval(() => this.agendar(), 200);
   },
   tocar(liga) {
@@ -528,13 +658,14 @@ const som = {
     if (liga) { this.ctx.resume(); this.base = null }
     this.volume(this.vol);
   },
-  volume(v) { this.vol = v; this.ctx && this.saida.gain.setTargetAtTime(this.ligado ? v * v * 1.6 : 0, this.ctx.currentTime, .15) },
+  volume(v) { this.vol = v; this.ctx && this.saida.gain.setTargetAtTime(this.ligado ? v * v * 2.6 : 0, this.ctx.currentTime, .15) },
   agendar() {
     const a = this.ctx; if (!this.ligado || a.state !== 'running') { this.base = null; return }
-    const agora = Date.now() / 1000;
-    if (this.base == null || Math.abs(agora - a.currentTime - this.base) > .25) { this.base = agora - a.currentTime; this.passo = Math.max(this.passo || 0, Math.ceil((agora + .1) / this.BEAT)) }
+    const agora = Date.now() / 1000, q = this.qual(), BEAT = 15 / FAIXAS[q].bpm;
+    if (q !== this.tocando || this.passo * BEAT > agora + 4) { this.tocando = q; this.base = null; this.passo = 0; this.chuva.gain.setTargetAtTime(FAIXAS[q].chuva || 0, a.currentTime, .6) } // faixa nova, ou relógio do aparelho corrigido para trás
+    if (this.base == null || Math.abs(agora - a.currentTime - this.base) > .25) { this.base = agora - a.currentTime; this.passo = Math.max(this.passo || 0, Math.ceil((agora + .1) / BEAT)) }
     // folga de 1,6 s porque abas em segundo plano só acordam a cada 1 s
-    for (; this.passo * this.BEAT < agora + 1.6; this.passo++) { const t = this.passo * this.BEAT - this.base; if (t > a.currentTime) this.compor(this.passo, t + (this.passo % 2 ? .055 : 0)) }
+    for (; this.passo * BEAT < agora + 1.6; this.passo++) { const t = this.passo * BEAT - this.base; if (t > a.currentTime) this.compor(this.passo, t + (this.passo % 2 ? .055 : 0)) }
   },
   nota(m, t, dur, g, tipo = 'sine') {
     const a = this.ctx, o = a.createOscillator(), e = a.createGain();
@@ -555,33 +686,43 @@ const som = {
     lfo.connect(prof).connect(e.gain); s.connect(f).connect(e).connect(vol).connect(a.destination); s.start(t); lfo.start(t); s.stop(t + 2.7); lfo.stop(t + 2.7);
   },
   compor(n, t) {
-    const p = n % 16, comp = Math.floor(n / 16), ac = [[50,65,69,72,76],[43,65,69,71,76],[48,64,67,71,74],[45,64,67,72,79],[41,64,67,69,72],[40,62,67,71,74],[50,65,69,72,76],[43,65,68,71,77]][comp % 8];
-    const acaso = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
-    if (p === 0 || (p === 10 && comp % 2)) ac.slice(1).forEach((m, i) => { this.nota(m, t + i * .014, p ? 1.2 : 2.8, .085); this.nota(m, t + i * .014, .7, .022, 'triangle') });
-    if (p === 0 || p === 7 || p === 10) this.nota(ac[0] - (p === 7 ? 0 : 12) , t, .8, .26, 'triangle');
-    if (p === 0 || p === 7 || (p === 10 && comp % 2)) { const a = this.ctx, o = a.createOscillator(), e = a.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + .12); e.gain.setValueAtTime(.55, t); e.gain.exponentialRampToValueAtTime(.001, t + .28); o.connect(e).connect(this.saida); o.start(t); o.stop(t + .3) }
-    if (p === 4 || p === 12) this.bate(t, .17, .16, 1700, 'bandpass');
-    if (p % 2 === 0 || acaso > .8) this.bate(t, .05, p % 4 === 2 ? .05 : .028, 6500, 'highpass');
-    if (p % 2 === 0 && acaso < .27 && comp % 8 > 1) this.nota([72,74,76,79,81,84][acaso * 22 | 0] , t, 1.1, .07);
+    const f = FAIXAS[this.tocando], p = n % 16, comp = Math.floor(n / 16), ac = f.ac[comp % 8], acaso = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
+    if (p === 0 || (p === 10 && comp % 2 && !f.caixinha)) ac.slice(1).forEach((m, i) => { const g = f.caixinha ? .06 : .12; this.nota(m, t + i * .014, p ? 1.2 : 2.8, g); this.nota(m, t + i * .014, .9, g * .45, 'triangle') });
+    if (f.caixinha && p % 2 === 0) { const m = ac[1 + [0,1,2,3,2,1,3,2][p / 2]] + 12; this.nota(m, t, 1.6, .13); this.nota(m + 12, t, .5, .03) }
+    if (p === 0 || (!f.caixinha && (p === 7 || p === 10))) { const m = ac[0] - (p === 7 ? 0 : 12); this.nota(m, t, .8, .22, 'triangle'); this.nota(m + 12, t, .6, .1, 'triangle') } // a oitava de cima é a que caixa pequena consegue tocar
+    if (f.bumbo.includes(p) || (p === 10 && comp % 2 && f.bumbo.length)) { const a = this.ctx, o = a.createOscillator(), e = a.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(46, t + .12); e.gain.setValueAtTime(.42, t); e.gain.exponentialRampToValueAtTime(.001, t + .26); o.connect(e).connect(this.saida); o.start(t); o.stop(t + .3) }
+    if (f.caixa.includes(p)) this.bate(t, .17, .2, 1700, 'bandpass');
+    if (f.bumbo.length && (p % 2 === 0 || acaso > .8)) this.bate(t, .05, p % 4 === 2 ? .06 : .034, 6500, 'highpass');
+    if (p % 2 === 0 && acaso < .27 && comp % 8 > 1) this.nota(f.mel[acaso * 22 | 0], t, 1.1, .11);
   },
 };
+console.assert(FAIXAS.every(f => f.ac.length === 8 && f.ac.every(c => c.length === 5) && f.mel.length === 6), 'FAIXAS');
 
 /* ---------- estado ---------- */
 const codigoValido = s => /^[a-z2-9]{22}$/.test(s) ? s : '';
-const codigoDoLink = () => codigoValido(location.hash.replace('#sala-', ''));
+const codigoEm = s => (/sala-([a-z2-9]{22})(?![a-z0-9])/.exec(s) || [])[1] || '';
+const codigoDoLink = () => codigoEm(location.hash);
+console.assert(codigoEm('Vem! https://x.app/#sala-abcdefghjkmnpqrstuvwxy.') === 'abcdefghjkmnpqrstuvwxy' && !codigoEm('https://x.app/#sala-abc'), 'codigoEm');
 const convidado = !!codigoDoLink();
 const guardada = codigoValido(ler('duas-janelas-sala') || '');
 const codigo = codigoDoLink() || guardada || [...crypto.getRandomValues(new Uint8Array(22))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 let salvo = null; try { salvo = JSON.parse(ler('duas-janelas')) } catch {}
 const eu = { comodo: 'sala', nome: texto(salvo?.nome, 16), visual: salvo ? limparVisual(salvo.visual) : sorteio(), x: 130, y: 172, lado: 0, passo: 0, sentado: false, fuso: new Date().getTimezoneOffset(), el: $('balaoEu') };
 let par = null, dentro = false, cortina = 1, alvo = null, coracoes = [], junto = null;
-const ASSENTOS = { sala: [148, 172], cozinha: [164, 248], quarto: [148, 172] }, SENTADO_Y = { sala: 128, cozinha: 176, quarto: 130 }; // no quarto, sentado é deitado
-const ONDE = { sala: 'na sala', cozinha: 'na cozinha', quarto: 'no quarto' };
+const ASSENTOS = { sala: [148, 172], cozinha: [164, 248], quarto: [148, 172], quintal: [146, 174] }, SENTADO_Y = { sala: 128, cozinha: 176, quarto: 130, quintal: 151 }; // no quarto, sentado é deitado
+const ONDE = { sala: 'na sala', cozinha: 'na cozinha', quarto: 'no quarto', quintal: 'no quintal' };
 const perto = () => par && par.comodo === eu.comodo;
 
+history.replaceState(null, '', '#sala-' + codigo); // copiar o endereço do navegador também vale como convite
+addEventListener('hashchange', () => { const c = codigoDoLink(); if (c && c !== codigo) location.reload() }); // convite aberto numa aba que já estava no jogo
+$('colar').hidden = convidado;
+$('conviteColado').oninput = e => { const c = codigoEm(e.target.value); $('erroConvite').hidden = !!c || !e.target.value.trim(); if (c && c !== codigo) location.hash = 'sala-' + c };
 if (convidado && codigo !== guardada) $('intro').textContent = 'Tem alguém te esperando na sala. Crie seu personagem e entre.';
 else if (guardada) { $('intro').textContent = 'A casa de vocês está guardada. Entre para continuar de onde pararam.'; $('outra').hidden = false }
 $('outra').onclick = () => { try { localStorage.removeItem('duas-janelas-sala') } catch {} history.replaceState(null, '', location.pathname); location.reload() };
+
+try { jardim = JSON.parse(ler('duas-janelas-jardim-' + codigo)) } catch {}
+jardim = CANTEIRO.map((_, i) => limparFlor(jardim?.[i]));
 
 /* ---------- bilhetes e caderno ---------- */
 // Cada item tem uma versão (v); a maior vale. Apagado vira só a marca "fora", para não voltar pelo outro aparelho.
@@ -623,30 +764,33 @@ $('ficha').onsubmit = e => {
   eu.nome = texto($('nome').value, 16); if (!eu.nome) { $('nome').value = ''; $('nome').reportValidity(); return }
   guardar('duas-janelas', JSON.stringify({ nome: eu.nome, visual: eu.visual }));
   $('criar').hidden = true; $('sala').hidden = false;
-  if (!dentro) { dentro = true; guardar('duas-janelas-sala', codigo); history.replaceState(null, '', '#sala-' + codigo); som.iniciar(); som.tocar(true); conectar(); aviso('A música é a mesma para os dois. O volume é só seu.') }
+  if (!dentro) { dentro = true; guardar('duas-janelas-sala', codigo); som.iniciar(); som.tocar(true); conectar(); aviso('A música é a mesma para os dois. O volume é só seu.');
+    setTimeout(() => { if (!par && !cheia) aviso('Para ficarem na mesma casa, a outra pessoa precisa abrir o seu convite. Toque em "' + $('convite').textContent + '" e mande o link inteiro.') }, 6000) }
   else enviar(ola());
   if (matchMedia('(pointer:fine)').matches) $('msg').focus({ preventScroll: true });
 };
 
 /* ---------- conexão ---------- */
-// Mensagens cifradas (AES-GCM) passam por dois servidores MQTT públicos ao mesmo tempo; um cobre a queda do outro.
+// Mensagens cifradas (AES-GCM) passam por três servidores MQTT públicos ao mesmo tempo; basta os dois terem um em comum.
 // WebSocket em vez de WebRTC: funciona igual em Wi-Fi, 4G e 5G. A chave sai do código da sala, que só existe no link.
 // ponytail: servidores públicos sem garantia de disponibilidade; trocar por um próprio se o jogo crescer.
-const SERVIDORES = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const SERVIDORES = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const cod = new TextEncoder(), dec = new TextDecoder(), meuId = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); // randomUUID não existe em celular antigo
+const aparelho = /^[0-9a-f]{32}$/.test(ler('duas-janelas-aparelho')) ? ler('duas-janelas-aparelho') : meuId, nasci = Date.now(); guardar('duas-janelas-aparelho', aparelho);
+let trocada = false; // a casa foi aberta em outra aba deste aparelho
 const resumo = s => crypto.subtle.digest('SHA-256', cod.encode(s));
 let chave = null, topico = null, linhas = [], cheia = false, n = 0, despedida = null, filaSai = Promise.resolve(), filaEntra = Promise.resolve();
 const vistos = new Map();
 const estado = t => { if ($('estado').textContent !== t) $('estado').textContent = t };
 const visita = () => !!par && meuId > par.id;
-const ola = resp => ({ t: 'ola', resp: !!resp, nome: eu.nome, visual: eu.visual, fuso: eu.fuso, x: eu.x, y: eu.y, sentado: eu.sentado, comodo: eu.comodo, musica: som.ligado, luz, casa, panela: panelaMsg() });
+const ola = resp => ({ t: 'ola', resp: !!resp, aparelho, nasci, nome: eu.nome, visual: eu.visual, fuso: eu.fuso, x: eu.x, y: eu.y, sentado: eu.sentado, comodo: eu.comodo, musica: som.ligado, pulo: som.pulo, tv, fogo, jardim, luz, casa, panela: panelaMsg() });
 const panelaMsg = () => ({ fase: panela.fase, receita: panela.receita, porcoes: panela.porcoes, resta: panela.fim - Date.now() });
 const juntar = (...p) => { const r = new Uint8Array(p.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of p) { r.set(x, i); i += x.length } return r };
 const campo = b => juntar([b.length >> 8, b.length & 255], b);
 function pacote(tipo, corpo) { const t = []; let l = corpo.length; do { t.push(l % 128 | (l > 127 ? 128 : 0)); l = l >> 7 } while (l); return juntar([tipo], t, corpo) }
 async function cifrar(m) { const iv = crypto.getRandomValues(new Uint8Array(12)); return pacote(0x30, juntar(campo(topico), iv, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chave, cod.encode(JSON.stringify(m)))))) }
-const publicar = p => linhas.forEach(l => l.pronta && l.ws.readyState === 1 && l.ws.send(p));
-function enviar(m) { if (!chave || cheia && m.t !== 'ola') return; const c = { ...m, de: meuId, n: ++n }; filaSai = filaSai.then(async () => publicar(await cifrar(c))).catch(() => {}) }
+const publicar = p => !trocada && linhas.forEach(l => l.pronta && l.ws.readyState === 1 && l.ws.send(p));
+function enviar(m) { if (!chave || trocada || cheia && m.t !== 'ola') return; const c = { ...m, de: meuId, n: ++n }; filaSai = filaSai.then(async () => publicar(await cifrar(c))).catch(() => {}) }
 
 async function conectar() {
   estado('Abrindo a sala…');
@@ -686,7 +830,7 @@ async function abrir(d) {
 }
 function caiu() { if (!par) return; aviso(par.nome + ' saiu da sala.'); par.el.replaceChildren(); par.el.classList.remove('digita'); par = null; placas(); estado('Só você por aqui. Mande o convite.') }
 setInterval(() => {
-  if (!dentro || !chave) return;
+  if (!dentro || !chave || trocada) return;
   enviar(cheia ? ola() : { t: 'oi', longe: document.hidden });
   if (par && Date.now() - par.ouvi > (par.longe ? 90000 : 20000)) caiu();
   // recebemos o eco do que enviamos: silêncio longo quer dizer conexão morta
@@ -697,19 +841,22 @@ addEventListener('pageshow', e => { if (e.persisted) location.reload() });
 
 // Tudo que chega do outro lado é validado aqui.
 function receber(m) {
+  if (trocada) return;
+  if (m.t === 'ola' && m.aparelho === aparelho) { if (m.nasci > nasci) { trocada = true; for (const l of linhas) { clearTimeout(l.espera); l.ws.onclose = l.ws.onmessage = null; l.ws.close() } if (par) caiu(); estado('A casa está aberta em outra aba. Recarregue para usar esta.') } else enviar(ola()); return }
+  if (m.t === 'ola' && par && m.de !== par.id && m.aparelho && m.aparelho === par.aparelho) caiu(); // o par recarregou: entra no lugar de antes
   if (m.t === 'cheia') { if (m.para === meuId && !par) { cheia = true; estado('Esta sala já tem duas pessoas. Se alguém sair, você entra.') } return }
   if (par && m.de !== par.id) { if (m.t === 'ola' && !m.resp) enviar({ t: 'cheia', para: m.de }); return }
   if (m.t === 'ola') {
     if (m.resp && m.para !== meuId) return;
     const novo = !par; cheia = false;
     par ||= { id: m.de, lado: 0, passo: 0, el: $('balaoPar') };
-    Object.assign(par, { nome: texto(m.nome, 16) || 'Seu par', visual: limparVisual(m.visual), fuso: lim(m.fuso, -840, 720, 0), ouvi: Date.now(), longe: false }); mover(m);
+    Object.assign(par, { nome: texto(m.nome, 16) || 'Seu par', visual: limparVisual(m.visual), fuso: lim(m.fuso, -840, 720, 0), ouvi: Date.now(), longe: false, aparelho: m.aparelho }); mover(m);
     if (novo) {
       par.x = par.ax; par.y = par.ay; aviso(par.nome + ' entrou na sala.');
-      if (m.resp) { som.tocar(!!m.musica); luz = m.luz !== false; if (panela.fase === 'livre') lerPanela(m.panela) }
+      if (m.resp) { som.pulo = Math.floor(lim(m.pulo, 0, 1e6, 0)); som.tocar(!!m.musica); luz = m.luz !== false; lerTv(m.tv); fogo = !!m.fogo; if (panela.fase === 'livre') lerPanela(m.panela) }
       if (visita() && perto() && !eu.sentado && Math.hypot(par.ax - eu.x, par.ay - eu.y) < 20) { eu.x = par.ax > 160 ? par.ax - 60 : par.ax + 60; mandarPos() } // não nascer em cima do par
     }
-    lerCasa(m.casa);
+    lerCasa(m.casa); if (Array.isArray(m.jardim)) m.jardim.slice(0, 4).forEach((f, i) => lerFlor(i, f));
     if (!m.resp) enviar({ ...ola(true), para: m.de });
     if (novo) enviar({ t: 'tem', v: [...itens.values()].map(i => [i.id, i.v]) });
     situacao(); placas(); return;
@@ -726,12 +873,16 @@ function receber(m) {
   if (m.t === 'tem' && Array.isArray(m.v)) { const la = new Map(m.v.filter(Array.isArray)); for (const i of itens.values()) if (!(la.get(i.id) >= i.v)) enviar({ t: 'item', item: i }) }
   if (m.t === 'item') { const i = porItem(m.item); if (i && m.novo && !i.fora) aviso(par.nome + (i.tipo === 'pagina' ? ' escreveu no caderno.' : ' colou um bilhete na geladeira.')) }
   if (m.t === 'luz') luz = !!m.liga;
+  if (m.t === 'tv') { lerTv(m.tv); aviso(par.nome + (tv.liga ? ' colocou na TV: ' + CANAIS[tv.canal][0] + '.' : ' desligou a TV.')) }
+  if (m.t === 'fogo') { fogo = !!m.liga; aviso(par.nome + (fogo ? ' acendeu a fogueira.' : ' apagou a fogueira.')) }
+  if (m.t === 'flor' && lerFlor(m.i, m.flor)) { if (m.ato === 'colheu') { aviso(par.nome + ' colheu uma flor para você.'); soltar(par) } else if (m.ato === 'plantou') aviso(par.nome + ' plantou uma flor no quintal.'); else if (m.ato === 'regou') aviso(jardim[m.i].fase === 3 ? par.nome + ' regou e a flor abriu!' : par.nome + ' regou uma flor.') }
   if (m.t === 'panela') { const antes = panela.fase; lerPanela(m.panela); const nome = RECEITAS[panela.receita][0].toLowerCase();
     if (antes === 'livre' && panela.fase === 'fogo') aviso(par.nome + ' começou a fazer ' + nome + '.');
     if (antes !== 'mesa' && panela.fase === 'mesa') aviso(par.nome + ' pôs ' + nome + ' na mesa.');
     if (m.comeu) soltar(par) }
   if (m.t === 'carinho') carinho(m.gato);
-  if (m.t === 'musica') { som.tocar(!!m.liga); aviso(par.nome + (m.liga ? ' ligou a música.' : ' pausou a música.')) }
+  if (m.t === 'musica' && m.troca) { som.pulo = Math.floor(lim(m.pulo, 0, 1e6, 0)); som.tocar(true); aviso(par.nome + ' colocou “' + FAIXAS[som.qual()].nome + '”.') }
+  else if (m.t === 'musica') { som.tocar(!!m.liga); aviso(par.nome + (m.liga ? ' ligou a música.' : ' pausou a música.')) }
 }
 function lerCasa(c) { // a decoração mais recente vale para os dois; cada troca passa da anterior mesmo com relógios diferentes
   const quando = lim(c?.quando, 0, 1e15); if (quando <= casa.quando) return;
@@ -743,7 +894,7 @@ function lerPanela(p) {
 }
 const situacao = () => estado(par.longe ? par.nome + ' está em outro aplicativo.' : !perto() ? par.nome + ' está ' + ONDE[par.comodo] + '.' : 'Você e ' + par.nome + ' estão juntos.');
 function mover(m) {
-  const c = ['cozinha', 'quarto'].includes(m.comodo) ? m.comodo : 'sala', mudou = par.comodo && par.comodo !== c; par.comodo = c;
+  const c = ['cozinha', 'quarto', 'quintal'].includes(m.comodo) ? m.comodo : 'sala', mudou = par.comodo && par.comodo !== c; par.comodo = c;
   par.ax = lim(m.x, 14, 306, 160); par.ay = lim(m.y, 126, 194, 170); par.sentado = !!m.sentado;
   if (mudou) { par.x = par.ax; par.y = par.ay; situacao() }
   // Se os dois escolheram o mesmo lugar ao mesmo tempo, a visita passa para o lado.
@@ -803,12 +954,17 @@ function carinho(i) {
 }
 function mudarPanela(m, comeu) { Object.assign(panela, m); enviar({ t: 'panela', panela: panelaMsg(), comeu: !!comeu }) }
 const assento = () => eu.sentado ? ['Levantar', levantar] : [eu.comodo === 'quarto' ? 'Deitar' : 'Sentar', sentar];
+const tvAcoes = () => tv.liga ? [['Outro canal', () => mudarTv({ canal: (tv.canal + 1) % CANAIS.length })], ['Desligar a TV', () => { menu = ''; mudarTv({ liga: false }) }]] : [['Ligar a TV', () => mudarTv({ liga: true })]];
+const sofaAcoes = () => !eu.sentado ? [[tv.liga ? 'Sentar para assistir' : 'Sentar', sentar]] : menu === 'tv' && tv.liga ? [...tvAcoes(), ['Voltar', () => { menu = '' }]] : [assento(), ...(tv.liga ? [['TV', () => { menu = 'tv' }]] : tvAcoes())];
+const fogoAcao = () => [fogo ? 'Apagar a fogueira' : 'Acender a fogueira', () => { fogo = !fogo; enviar({ t: 'fogo', liga: fogo }) }];
 const luzAcao = () => [luz ? 'Apagar a luz' : 'Acender a luz', () => { luz = !luz; enviar({ t: 'luz', liga: luz }) }];
 // x, y: onde se fica para usar; rx, ry: alcance; caixa: área que se toca na cena
 const OBJETOS = {
   sala: [
-    { x: 160, y: 133, rx: 44, ry: 12, caixa: [106, 82, 214, 131], acoes: () => [assento()] },
-    { x: 255, y: 134, rx: 28, ry: 12, caixa: [226, 78, 292, 127], som: true, acoes: () => [[som.ligado ? 'Pausar música' : 'Tocar música', () => { som.tocar(!som.ligado); enviar({ t: 'musica', liga: som.ligado }) }]] },
+    { x: 160, y: 133, rx: 44, ry: 12, caixa: [106, 82, 214, 131], acoes: sofaAcoes },
+    { x: 77, y: 135, rx: 30, ry: 12, caixa: [50, 78, 104, 128], acoes: tvAcoes },
+    { x: 255, y: 134, rx: 28, ry: 12, caixa: [226, 78, 292, 127], som: true, acoes: () => [[som.ligado ? 'Pausar música' : 'Tocar música', () => { som.tocar(!som.ligado); enviar({ t: 'musica', liga: som.ligado }) }],
+      ['Outra música', () => { som.pulo++; som.tocar(true); enviar({ t: 'musica', troca: true, pulo: som.pulo }); aviso('Tocando “' + FAIXAS[som.qual()].nome + '”.') }]] },
     { x: 18, y: 134, rx: 18, ry: 14, caixa: [0, 46, 25, 118], acoes: () => [['Ir para o quarto', () => mudarComodo('quarto', 290)]] },
     { x: 304, y: 134, rx: 16, ry: 14, caixa: [295, 46, 320, 118], acoes: () => [['Ir para a cozinha', () => mudarComodo('cozinha', 30)]] },
   ],
@@ -819,6 +975,7 @@ const OBJETOS = {
       : panela.fase === 'fogo' ? [['Mexer a panela', () => { mudarPanela({ fim: panela.fim - 2500 }); amor(150, 60, 'cozinha') }]]
       : panela.fase === 'pronto' ? [['Pôr na mesa', () => mudarPanela({ fase: 'mesa', porcoes: 4 })]] : [] },
     { x: 235, y: 134, rx: 24, ry: 10, caixa: [214, 38, 256, 129], acoes: () => [['Ver os bilhetes', () => abrirPainel('geladeira')]] },
+    { x: 304, y: 134, rx: 16, ry: 14, caixa: [295, 46, 320, 118], acoes: () => [['Ir para o quintal', () => mudarComodo('quintal', 30)]] },
     { x: 206, y: 178, rx: 58, ry: 14, caixa: [154, 142, 258, 180], acoes: () => [...(panela.fase === 'mesa' ? [['Comer', () => { const p = panela.porcoes - 1; mudarPanela({ porcoes: p, fase: p > 0 ? 'mesa' : 'livre' }, true); soltar(eu) }]] : []), assento()] },
   ],
   quarto: [
@@ -826,6 +983,12 @@ const OBJETOS = {
     { x: 34, y: 134, rx: 30, ry: 12, caixa: [6, 32, 62, 129], acoes: () => [['Trocar de roupa', () => abrirPainel('roupeiro')]] },
     { x: 160, y: 174, rx: 50, ry: 44, caixa: [106, 78, 214, 168], acoes: () => eu.sentado ? [assento(), luzAcao()] : [assento()] },
     { x: 234, y: 134, rx: 18, ry: 12, caixa: [218, 80, 250, 129], acoes: () => [['Abrir o caderno', () => abrirPainel('caderno')], luzAcao()] },
+  ],
+  quintal: [
+    { x: 18, y: 134, rx: 18, ry: 14, caixa: [0, 46, 25, 118], acoes: () => [['Entrar na cozinha', () => mudarComodo('cozinha', 290)]] },
+    { x: 160, y: 154, rx: 42, ry: 11, caixa: [122, 130, 198, 153], acoes: () => [assento(), ...(eu.sentado ? [fogoAcao()] : [])] },
+    { x: 160, y: 184, rx: 34, ry: 12, caixa: [138, 154, 182, 180], acoes: () => [fogoAcao()] },
+    { x: 254, y: 146, rx: 46, ry: 14, caixa: [206, 96, 300, 140], acoes: canteiroAcoes },
   ],
 };
 let menu = '', acoesAgora = [], acoesTexto = '', objAntes = null, escuro = 0;
@@ -836,7 +999,7 @@ function acoesPerto() {
   if (obj !== objAntes) { objAntes = obj; menu = '' }
   const comPar = perto() && !(eu.sentado !== par.sentado) && Math.abs(par.x - eu.x) < 34 && Math.abs(par.y - eu.y) < 16
     ? [['Abraçar', () => aDois('abraco')], ['Beijar', () => aDois('beijo')], ...(eu.sentado ? [] : [['Dançar', () => aDois('danca')]])] : [];
-  const gt = menu ? -1 : GATOS.findIndex(q => q.comodo === eu.comodo && !q.anda && Math.abs(q.x - eu.x) < 34 && Math.abs(q.y - eu.y) < (q.cama ? 30 : 16));
+  const gt = menu || assistindo() ? -1 : GATOS.findIndex(q => q.comodo === eu.comodo && !q.anda && Math.abs(q.x - eu.x) < 34 && Math.abs(q.y - eu.y) < (q.cama ? 30 : 16));
   const doObj = [...(obj ? obj.acoes() : []), ...(gt < 0 ? [] : [['Fazer carinho', () => { carinho(gt); enviar({ t: 'carinho', gato: gt }) }]])];
   if (!comPar.length) return [obj, doObj];
   if (!doObj.length || menu === 'par') return [null, menu === 'par' ? [...comPar, ['Voltar', () => { menu = '' }]] : comPar];
@@ -847,13 +1010,14 @@ function mostrarAcoes() {
   if (txt !== acoesTexto) { acoesTexto = txt; $('botoes').replaceChildren(...lista.map(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => acoesAgora[i]?.[1](); return b })) }
   $('som').hidden = !obj?.som || !lista.length; $('perto').hidden = !lista.length;
   if (!lista.length) return 0;
-  const P = $('palco'), alt = $('perto').offsetHeight / P.clientHeight * 200, w = $('perto').offsetWidth / 2 / P.clientWidth * 100, embaixo = eu.y + 5 + alt < 200;
-  $('perto').style.left = lim(eu.x / 3.2, w + 1, 99 - w, 50) + '%'; $('perto').style.top = (embaixo ? eu.y + 4 : eu.y - 48 - alt) / 2 + '%';
-  return embaixo ? 0 : alt + 3; // quanto o balão de fala precisa subir
+  const P = $('palco'), alt = $('perto').offsetHeight / P.clientHeight * 200, w = $('perto').offsetWidth / 2 / P.clientWidth * 100, cine = assistindo(), ex = cine ? noSofa(eu) : eu.x, embaixo = eu.y + 5 + alt < 200 && !(eu.sentado && eu.comodo === 'quintal'); // no banco, sobem para não tapar a fogueira
+  $('perto').style.left = lim(ex / 3.2, w + 1, 99 - w, 50) + '%'; $('perto').style.top = (cine ? 199 - alt : embaixo ? eu.y + 4 : eu.y - 48 - alt) / 2 + '%';
+  return embaixo || cine ? 0 : alt + 3; // quanto o balão de fala precisa subir
 }
 $('cena').onclick = e => {
   const b = $('cena').getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 320, y = (e.clientY - b.top) / b.height * 200;
   if (decorando) return tocarDecor(x, y);
+  if (assistindo()) return;
   const gt = GATOS.find(q => q.comodo === eu.comodo && Math.abs(x - q.x) < 18 && y > q.y - 22 && y < q.y + 5);
   if (gt && !eu.sentado) return ir(gt.x + (eu.x < gt.x ? -26 : 26), gt.cama ? 174 : gt.y + 2);
   if (perto() && !(par.sentado && eu.comodo === 'quarto') && Math.abs(x - par.x) < 12 && y > par.y - 44 && y < par.y + 3) return eu.sentado ? 0 : ir(par.x + (eu.x < par.x ? -1 : 1) * (par.x < 40 || par.x > 280 ? Math.sign(160 - par.x) * Math.sign(eu.x - par.x || 1) * 24 : 24), par.sentado ? par.y + 6 : par.y);
@@ -949,11 +1113,11 @@ document.addEventListener('visibilitychange', () => {
   if (som.ligado) som.ctx?.resume();
   if (dentro && Date.now() - saiu > 10000) linhas.forEach(ligar); else if (dentro) enviar({ t: 'oi' })
 });
-addEventListener('pointerup', () => { if (som.ligado && som.ctx?.state !== 'running') som.ctx?.resume() });
+for (const q of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(q, () => { if (som.ligado && som.ctx && som.ctx.state !== 'running') { som.ctx.resume(); som.mudo?.play().catch(() => {}) } });
 
 /* ---------- laço do jogo ---------- */
 const g = $('cena').getContext('2d'), gp = $('previa').getContext('2d');
-let antes = 0, ultimoEnvio = 0, sujo = false, minuto = 0, proximoAmor = 0;
+let eraCine = false, antes = 0, ultimoEnvio = 0, sujo = false, minuto = 0, proximoAmor = 0;
 function andar(q, dx, dy, dt) {
   const d = Math.hypot(dx, dy), v = Math.min(d, 62 * dt);
   if (d < .5) { if (performance.now() - (q.mexeu || 0) > 140) { q.passo = 0; q.vista = 'f' } return true } // o par anda aos pulinhos de rede; a folga evita piscar
@@ -984,10 +1148,13 @@ function quadro(t) {
   if (perto() && t > proximoAmor && (junto || eu.sentado && par.sentado)) { amor((eu.x + par.x) / 2, Math.min(eu.y, par.y) - 42, eu.comodo); proximoAmor = t + (junto ? 600 : 2600) }
   if (Date.now() / 1000 - minuto > 5) { minuto = Date.now() / 1000; placas() }
 
-  const sala = eu.comodo === 'sala', coisas = [];
+  const cine = assistindo(), sala = eu.comodo === 'sala', coisas = [];
+  if (cine !== eraCine) { eraCine = cine; escuro = Math.max(escuro, .8) }
+  if (eu.comodo === 'quintal') ceuAberto(g, t);
   g.drawImage(cenarios[eu.comodo], 0, 0);
-  document.querySelectorAll('.placa').forEach(q => { q.hidden = !sala });
-  if (sala) { janela(g, 31, 14, eu.fuso, 0); janela(g, 211, 14, par ? par.fuso : 0, cortina); vitrola(g, t) }
+  document.querySelectorAll('.placa').forEach(q => { q.hidden = !sala || cine });
+  if (sala) { janela(g, 31, 14, eu.fuso, 0); janela(g, 211, 14, par ? par.fuso : 0, cortina); vitrola(g, t); if (tv.liga) g.drawImage(naTv(), 58, 88, 38, 21) }
+  else if (eu.comodo === 'quintal') { varal(g); coisas.push([136, () => canteiro(g)], [149, () => banco(g)], [178, () => fogueira(g, t)]) }
   else if (eu.comodo === 'quarto') { janela(g, 121, 9, eu.fuso, 0); abajur(g); coisas.push([165, () => colcha(g)]) }
   else { janela(g, 42, 12, eu.fuso, 0); panelaNoFogao(g, t); postits(g); coisas.push([150, () => cadeiras(g)], [175, () => mesa(g)]) }
   for (const q of GATOS) if (q.comodo === eu.comodo) coisas.push([q.cama || (q.anda && eu.comodo === 'quarto' && q.x > 106 && q.x < 214 && q.y < 181 && q.y > 140) ? Math.max(q.y, 166) : q.y, () => gato(g, t, q)]);
@@ -996,7 +1163,7 @@ function quadro(t) {
     let x = q.x, y = q.y;
     if (senta !== q.antesSenta) { q.antesSenta = senta; q.mudou = t }
     if (senta) {
-      p.modo = { sala: 'sofa', cozinha: 'cadeira', quarto: 'cama' }[eu.comodo]; p.vista = 'f'; p.passo = 0;
+      p.modo = { sala: 'sofa', cozinha: 'cadeira', quarto: 'cama', quintal: 'sofa' }[eu.comodo]; p.vista = 'f'; p.passo = 0;
       if (p.modo === 'cadeira') { p.vista = 'l'; p.dir = q.x < 206 ? 1 : -1 } else if (t - q.mudou < 130) p.modo = 'agacha';
       if (p.modo === 'cama' && !luz) p.pisca = true;
       if (j) { p.pose = junto.tipo; p.dir = lado; x += lado * 4 }
@@ -1015,13 +1182,15 @@ function quadro(t) {
     g.fillStyle = '#0c1038a8'; g.fillRect(0, 0, 320, 200); janela(g, 121, 9, eu.fuso, 0);
     for (const q of [eu, par]) if (q?.sentado && !q.passo && q.comodo === 'quarto') sono(g, q.x, q.y, t + (q === eu ? 0 : 900));
   }
-  coracoes = coracoes.filter(c => (c.v += dt) < 1.8); coracoes.filter(c => c.comodo === eu.comodo).forEach(c => coracao(g, c.x + (calmo ? 0 : Math.sin(c.v * 5 + c.x) * 3), c.y - (calmo ? 0 : c.v * 20), Math.min(1, (1.8 - c.v) * 2)));
+  const hora = relogio(eu.fuso).h; if (eu.comodo === 'quintal' && !decorando && (hora < 5 || hora >= 20)) anoitecer(g);
+  if (cine) cinema(g, t);
+  coracoes = coracoes.filter(c => (c.v += dt) < 1.8); coracoes.filter(c => c.comodo === eu.comodo).forEach(c => coracao(g, (cine ? 160 + (c.x - 160) * 2.6 : c.x) + (calmo ? 0 : Math.sin(c.v * 5 + c.x) * 3), c.y + (cine ? 42 : 0) - (calmo ? 0 : c.v * 20), Math.min(1, (1.8 - c.v) * 2)));
   if (escuro > 0) { g.fillStyle = '#35102a'; g.globalAlpha = escuro; g.fillRect(0, 0, 320, 200); g.globalAlpha = 1; escuro -= dt * 3 }
   for (const q of [eu, par]) q?.el.classList.toggle('digita', q.digita > Date.now());
   if (decorando) acender(g, t);
   const sobe = mostrarAcoes();
   if (par) par.el.hidden = !perto();
-  for (const q of [eu, par]) if (q && !q.el.hidden && (q.el.firstChild || q.digita > Date.now())) { const w = q.el.offsetWidth / 2 / $('palco').clientWidth * 100; q.el.style.left = lim(q.x / 3.2, w + 1, 99 - w) + '%'; q.el.style.top = Math.max((q.y - 46 - (q === eu || Math.abs(q.x - eu.x) < 60 ? sobe : 0)) / 2, q.el.offsetHeight / $('palco').clientHeight * 100) + '%' }
+  for (const q of [eu, par]) if (q && !q.el.hidden && (q.el.firstChild || q.digita > Date.now())) { const naTela = cine && q.sentado, qx = naTela ? noSofa(q) : q.x, qy = naTela ? 168 : q.y, w = q.el.offsetWidth / 2 / $('palco').clientWidth * 100; q.el.style.left = lim(qx / 3.2, w + 1, 99 - w) + '%'; q.el.style.top = Math.max((qy - 46 - (q === eu || Math.abs(q.x - eu.x) < 60 ? sobe : 0)) / 2, q.el.offsetHeight / $('palco').clientHeight * 100) + '%' }
 }
 placas(); requestAnimationFrame(quadro);
 }
