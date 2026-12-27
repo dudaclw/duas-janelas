@@ -5,6 +5,13 @@
 <title>Duas Janelas</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta name="description" content="Um cantinho para casais à distância passarem um tempo juntos.">
+<!-- sem manifest de propósito: assim o atalho guarda o endereço aberto, com o código da casa -->
+<link rel="icon" type="image/png" sizes="540x540" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<meta name="apple-mobile-web-app-title" content="Duas Janelas">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#4a1836">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap">
@@ -34,6 +41,8 @@ input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:2px solid va
 #criar .vitrine canvas{height:100%;object-fit:cover;object-position:50% 100%}
 #criar form{background:var(--rosa);padding:clamp(20px,4vw,56px);display:flex;flex-direction:column;gap:18px;justify-content:center}
 #criar h1{font-size:clamp(36px,5vw,52px)}
+#criar .marca{display:flex;align-items:center;gap:16px}
+#criar .marca img{flex:none;border-radius:14px}
 #criar p{margin:0;max-width:46ch}
 fieldset{border:0;padding:0;margin:0}
 legend,.rotulo{font-weight:700;padding:0;margin-bottom:6px;display:block}
@@ -144,7 +153,7 @@ legend,.rotulo{font-weight:700;padding:0;margin-bottom:6px;display:block}
 <main id="criar">
   <div class="vitrine"><canvas id="previa" width="110" height="110" role="img" aria-label="Prévia do seu personagem"></canvas></div>
   <form id="ficha">
-    <h1>Duas Janelas</h1>
+    <div class="marca"><img src="icone.png" alt="" width="72" height="72"><h1>Duas Janelas</h1></div>
     <p id="intro">Uma salinha para vocês dois, mesmo longe. Crie seu personagem, entre e mande o convite.</p>
     <div id="colar"><label class="rotulo" for="conviteColado">Recebeu um convite? Cole aqui</label><input type="text" id="conviteColado" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="erroConvite"><p id="erroConvite" role="status" hidden>Este convite está incompleto. Copie o link inteiro da mensagem.</p></div>
     <div><label class="rotulo" for="nome">Seu nome</label><input type="text" id="nome" maxlength="16" required autocomplete="nickname"></div>
@@ -221,7 +230,7 @@ const DECOR = { // id: [nome, cômodo, cor inicial, opções]
   roupeiro: ['Guarda-roupa', 'quarto', '#e0b27a', [...PISOS, ...TONS.slice(0, 5)]], abajur: ['Abajur', 'quarto', '#ffd45c', TONS],
   vaso:     ['Vaso da planta', 'quarto', '#a83f33', TONS],
   grama:    ['Grama', 'quintal', '#5e9d6d', ['#5e9d6d', '#3f8f6b', '#8fb35c', '#c9a24e', '#d8e3ea']], cerca: ['Cerca', 'quintal', '#e0b27a', [...PISOS, ...TONS]],
-  fachada:  ['Casa', 'quintal', '#d9626f', TONS], banco: ['Banco', 'quintal', '#8d4835', [...PISOS, ...TONS]], varal: ['Luzinhas', 'quintal', '#ffd45c', TONS],
+  fachada:  ['Casa', 'quintal', '#d9626f', TONS], banco: ['Banco', 'quintal', '#8d4835', [...PISOS, ...TONS]], varal: ['Luzinhas', 'quintal', '#ffd45c', TONS], rede: ['Rede', 'quintal', '#e2574c', TONS],
 };
 const limparCores = v => Object.fromEntries(Object.entries(DECOR).map(([k, d]) => [k, /^#[0-9a-f]{6}$/.test(v?.[k]) ? v[k] : d[2]]));
 console.assert(limparCores({ sofa: 'red;x' }).sofa === '#2c4a9a' && limparCores({ sofa: '#010203' }).sofa === '#010203', 'limparCores');
@@ -314,15 +323,16 @@ function pessoa(g, x, y, v, { vista = 'f', dir = 1, passo = 0, modo = '', pose =
 
 /* ---------- céu e cenário ---------- */
 const relogio = fuso => { const d = new Date(Date.now() - fuso * 6e4); return { h: d.getUTCHours() + d.getUTCMinutes() / 60, txt: d.toISOString().slice(11, 16) } };
-const ceu = h => h < 5 || h >= 20 ? ['#17204f', '#223070', '#354a94'] : h < 7 ? ['#6f7fd0', '#f0a3b4', '#ffd3a1']
+const ceu = h => ehNoite(h) ? ['#17204f', '#223070', '#354a94'] : h < 7 ? ['#6f7fd0', '#f0a3b4', '#ffd3a1']
   : h < 17 ? ['#4fa9e6', '#7cc4f0', '#b9e4f7'] : ['#4b4f9f', '#e0708a', '#ffb067'];
+const ehNoite = h => h < 5 || h >= 20;
 const ESTRELAS = [[8,8],[20,20],[33,6],[47,16],[61,9],[70,24],[14,31],[54,28]];
 const PREDIOS = [[0,18,10],[10,26,12],[22,14,9],[31,31,11],[42,20,13],[55,27,9],[64,16,14]];
 function janela(g, x, y, fuso, cortina) { // cortina: 0 aberta, 1 fechada
   const r = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x+a, y+b, w, h) };
   r('#7c2238', -5, -5, 88, 70); r('#fff1ea', -4, -4, 86, 68);
   if (cortina < 1) {
-    const { h } = relogio(fuso), cs = ceu(h), noite = h < 5 || h >= 20;
+    const { h } = relogio(fuso), cs = ceu(h), noite = ehNoite(h);
     cs.forEach((c, i) => r(c, 0, i * 20, 78, 20));
     if (noite) { ESTRELAS.forEach(([a, b]) => r('#fff', a, b, 1, 1)); r('#fff6d6', 56, 9, 8, 10); r('#fff6d6', 55, 10, 10, 8); r('#e3d3a4', 58, 12, 2, 2); r('#e3d3a4', 61, 15, 2, 1) }
     else { const p = (h - 5) / 15, a = 8 + p * 54 | 0, b = 34 - Math.sin(p * Math.PI) * 27 | 0; r('#fff0a8', a, b+1, 10, 8); r('#fff0a8', a+1, b, 8, 10) }
@@ -452,17 +462,22 @@ const lerTv = m => { if (m && typeof m === 'object') tv = { liga: !!m.liga, cana
 const mudarTv = m => { Object.assign(tv, m); enviar({ t: 'tv', tv }); if (tv.liga) aviso('Na TV: ' + CANAIS[tv.canal][0] + '.') };
 const naTv = () => { const c = imagem.getContext('2d'), s = Date.now() / 1000 % 86400; CANAIS[tv.canal][1](rets(c), calmo ? Math.floor(s / 4) * 4 : s, c); return imagem }; // o relógio do mundo mantém os dois na mesma cena
 // Sentados no sofá com a TV ligada, a cena vira a visão de quem está atrás do sofá.
-const assistindo = () => tv.liga && !decorando && eu.comodo === 'sala' && eu.sentado && !eu.passo;
-const noSofa = q => q.x < 160 ? 128 : 192;
+const naRede = q => q.comodo === 'quintal' && q.sentado && q.x > 210;
+const assistindo = () => !decorando && eu.sentado && !eu.passo && (tv.liga && eu.comodo === 'sala' || naRede(eu));
+const naVista = q => q.comodo === eu.comodo && q.sentado && !q.passo && (q.comodo === 'sala' || naRede(q));
+const noSofa = q => q.x < (q.comodo === 'sala' ? 160 : 260) ? 128 : 192;
+function deCostas(g) {
+  for (const q of [par, eu]) if (q && naVista(q)) {
+    const o = q === eu ? par : eu, j = junto && o && naVista(o), lado = noSofa(q) < 160 ? 1 : -1, x = noSofa(q) + (j ? lado * (junto.tipo === 'beijo' ? 13 : 16) : 0);
+    g.save(); g.imageSmoothingEnabled = false; g.scale(2, 2); pessoa(g, x / 2, 99, q.visual, { vista: 'c', dir: lado, pose: j && junto.tipo === 'beijo' ? 'beijo' : '' }); g.restore();
+  }
+}
 function cinema(g, t) {
   const r = rets(g), k = casa.cores, m = sombrear, brilho = ['#4fa9e6', '#ff9a3d', '#e0708a', '#b9e4f7', '#8f97d0'][tv.canal];
   r(m(k.parede, -.62), 0, 0, 320, 200); for (let x = 6; x < 320; x += 16) r(m(k.parede, -.66), x, 0, 6, 112); r(m(k.piso, -.6), 0, 112, 320, 88); r(m(k.piso, -.68), 0, 124, 320, 1, 0, 138, 320, 1);
   g.globalAlpha = .1; for (const a of [14, 30, 48]) r(brilho, 74 - a, 0, 172 + a * 2, 102 + a * .6); g.globalAlpha = 1;
   r('#35102a', 60, 104, 200, 16); r('#6e3427', 62, 106, 196, 12); r('#35102a', 74, 1, 172, 102); r(m(k.tv, -.25), 76, 2, 168, 99); r('#1a0d18', 78, 4, 164, 94); g.drawImage(naTv(), 80, 6);
-  for (const q of [par, eu]) if (q && q.comodo === 'sala' && q.sentado && !q.passo) {
-    const o = q === eu ? par : eu, j = junto && perto() && o.sentado, lado = noSofa(q) < 160 ? 1 : -1, x = noSofa(q) + (j ? lado * (junto.tipo === 'beijo' ? 13 : 16) : 0);
-    g.save(); g.imageSmoothingEnabled = false; g.scale(2, 2); pessoa(g, x / 2, 99, q.visual, { vista: 'c', dir: lado, pose: j && junto.tipo === 'beijo' ? 'beijo' : '' }); g.restore();
-  }
+  deCostas(g);
   const c = m(k.sofa, -.3); r('#35102a', 62, 154, 196, 46); r(c, 64, 156, 192, 44); r(m(k.sofa, -.05), 64, 156, 192, 4); r(m(k.sofa, -.45), 159, 160, 2, 40); r('#35102a', 46, 164, 20, 36, 254, 164, 20, 36); r(c, 48, 166, 16, 34, 256, 166, 16, 34); r(m(k.sofa, -.05), 48, 166, 16, 4, 256, 166, 16, 4);
 }
 
@@ -481,7 +496,7 @@ function canteiroAcoes() {
   return sede(f) ? [['Regar', () => { mudarFlor(i, { fase: f.fase + 1, agua: Date.now() }, 'regou'); amor(CANTEIRO[i], 112, 'quintal'); aviso(jardim[i].fase === 3 ? 'A flor abriu!' : 'Regada. Daqui a uma hora ela pede água de novo.') }]] : [];
 }
 function ceuAberto(g, t) {
-  const { h } = relogio(eu.fuso), r = rets(g), escuroLa = h < 5 || h >= 20, cs = ceu(h);
+  const { h } = relogio(eu.fuso), r = rets(g), escuroLa = ehNoite(h), cs = ceu(h);
   cs.forEach((c, i) => r(c, 0, i * 30, 320, 30));
   if (escuroLa) {
     for (let i = 0; i < 60; i++) r(i % 4 ? '#c9d0ff' : '#fff', i * 97 % 320, i * 41 % 78, 1, 1, ...(i % 11 ? [] : [i * 97 % 320 - 1, i * 41 % 78, 3, 1, i * 97 % 320, i * 41 % 78 - 1, 1, 3]));
@@ -503,6 +518,70 @@ function fundoQuintal(g) {
 const FIO = x => 22 + (x - 44) / 264 * 14 + Math.sin((x - 44) / 264 * Math.PI) * 16;
 function varal(g) { const r = rets(g), c = casa.cores.varal; for (let x = 44; x < 308; x += 2) r('#35102a', x, FIO(x) | 0, 2, 1); for (let x = 58, i = 0; x < 304; x += 22, i++) { const y = FIO(x) | 0; r('#35102a', x, y, 2, 3); r(c, x - 1, y + 3, 4, 5); r(sombrear(c, .6), x, y + 4, 1, 2) } }
 function banco(g) { const r = rets(g), c = casa.cores.banco; r('#35102a40', 122, 152, 76, 3); r('#35102a', 122, 137, 76, 13, 128, 149, 8, 5, 184, 149, 8, 5); r(c, 123, 138, 74, 11); r(sombrear(c, .25), 123, 138, 74, 3); r(sombrear(c, -.25), 130, 143, 14, 1, 156, 145, 20, 1); r('#e0b27a', 123, 139, 5, 9, 192, 139, 5, 9) }
+// a rede em duas partes: a da frente cobre as pernas de quem deita
+const caimento = x => 152 + Math.sin((x - 214) / 92 * Math.PI) * 16;
+function redeTras(g) { const r = rets(g), c = sombrear(casa.cores.rede, -.3); r('#35102a40', 226, 184, 68, 3); r('#35102a', 208, 140, 7, 47, 305, 140, 7, 47); r('#8d4835', 209, 141, 5, 45, 306, 141, 5, 45); r('#b5653f', 209, 141, 2, 45, 306, 141, 2, 45); for (let x = 214; x < 306; x += 2) { const y = caimento(x) | 0; if (x > 224 && x < 296) r('#35102a', x, y - 2, 2, 1); else r('#fff1ea', x, y, 2, 1) } for (let x = 226; x < 296; x += 2) r(c, x, (caimento(x) | 0) - 1, 2, 10) }
+function redeFrente(g) { const r = rets(g), c = casa.cores.rede; for (let x = 224; x < 296; x += 2) { const y = (caimento(x) | 0) + 3, h = 5 + Math.sin((x - 224) / 72 * Math.PI) * 7 | 0; r('#35102a', x, y - 1, 2, h + 2); r((x - 224) % 16 < 4 ? '#fff1ea' : c, x, y, 2, h); r(sombrear(c, .3), x, y, 2, 1); if (x % 4 === 0 && x > 230 && x < 290) r('#fff1ea', x, y + h + 1, 1, 3) } }
+
+/* ---------- céu visto da rede ---------- */
+// O céu segue a hora de quem olha: de noite o desenho é uma constelação, de dia é uma nuvem com o mesmo número.
+const CONSTELACOES = [
+  ['Coração', [[160,104,122,68,120,44,138,32,160,48,182,32,200,44,198,68,160,104]]],
+  ['Gato', [[128,92,120,60,124,30,142,46,178,46,196,30,200,60,192,92,160,102,128,92], [142,68,143,68], [177,68,178,68]]],
+  ['Duas Janelas', [[96,34,144,34,144,86,96,86,96,34], [176,34,224,34,224,86,176,86,176,34]]],
+  ['Cruzeiro do Sul', [[158,26,164,102], [128,60,192,50], [178,78,179,78]]],
+  ['Órion e as Três Marias', [[128,28,150,62,160,66,170,70,192,104], [190,32,170,70], [150,62,130,100]]],
+];
+const NUVENS = [
+  ['um coração', [160,112,122,72,160,64,198,72,160,112], [[139,59,21],[181,59,21],[160,84]], []],
+  ['um gato', [130,98,120,70,122,36,142,52,178,52,198,36,200,70,190,98,160,106], [[160,78],[136,74],[184,74]], [140,72,180,72]],
+  ['uma casinha', [118,72,160,32,202,72,194,74,194,110,126,110,126,74], [[136,96],[184,96],[160,66]], [142,84,178,84]],
+  ['um peixe', [112,48,134,68,160,50,190,54,212,72,190,92,160,96,134,80,112,100], [[168,72],[190,72],[118,58],[118,90]], [194,68]],
+  ['um barquinho', [158,30,158,82,112,82,130,108,192,108,210,82,164,82,200,76], [[140,96],[180,96],[166,60]], []],
+];
+console.assert(NUVENS.length === CONSTELACOES.length, 'NUVENS');
+const ceuNoturno = () => ehNoite(relogio(eu.fuso).h), desenhoNoCeu = () => ceuNoturno() ? 'nas estrelas: ' + CONSTELACOES[desenhoCeu][0] : 'nas nuvens: ' + NUVENS[desenhoCeu][0];
+let desenhoCeu = -1, ceuPronto = null;
+const nuvemPronta = [];
+const nuvem = i => nuvemPronta[i] ||= (() => { // contorno estufado, resolvido ponto a ponto para ficar em pixel
+  const [, p, bolas, olhos] = NUVENS[i], m = tela(320, 130), c = m.getContext('2d'), r = rets(c), f = new Path2D(), b = new Path2D(), dentro = (x, y) => c.isPointInPath(f, x, y) || c.isPointInPath(b, x, y);
+  p.forEach((_, k) => { if (k % 2 === 0) f[k ? 'lineTo' : 'moveTo'](p[k], p[k+1]) }); f.closePath();
+  const bola = (x, y, a) => { b.moveTo(x + a, y); b.arc(x, y, a, 0, 7) };
+  for (let k = 0; k < p.length; k += 2) { const x = p[k], y = p[k+1], dx = p[(k + 2) % p.length] - x, dy = p[(k + 3) % p.length] - y, n = Math.max(1, Math.hypot(dx, dy) / 11 | 0); for (let j = 0; j < n; j++) bola(x + dx * j / n, y + dy * j / n, 5 + (j + k) % 3) }
+  bolas.forEach(([x, y, a = 13]) => bola(x, y, a));
+  for (let y = 16; y < 126; y++) for (let x = 90; x < 230; x++) if (dentro(x, y)) r(!dentro(x, y + 3) ? '#a9d3ee' : !dentro(x + 2, y + 7) ? '#dff1fb' : '#fff', x, y, 1, 1);
+  for (let k = 0; k < olhos.length; k += 2) r('#6fb4e0', olhos[k] - 2, olhos[k+1] - 3, 5, 6);
+  return m })();
+function ceuDeDia(g, t) {
+  const r = rets(g), { h } = relogio(eu.fuso), cs = ceu(h), p = (h - 5) / 15, a = calmo ? 0 : t / 1000;
+  cs.forEach((c, i) => r(c, 0, i * 56, 320, i > 1 ? 90 : 56)); for (let i = 1; i < 3; i++) for (let x = 0; x < 320; x += 4) r(cs[i], x, i * 56 - 2, 2, 2, x + 2, i * 56 - 4, 2, 2);
+  const sx = 56 + p * 200 | 0, sy = 64 - Math.sin(p * Math.PI) * 46 | 0; g.globalAlpha = .25; r('#fff6d6', sx - 8, sy - 3, 38, 28, sx - 3, sy - 8, 28, 38); g.globalAlpha = 1; r('#fff0a8', sx, sy + 3, 22, 16, sx + 3, sy, 16, 22);
+  for (let i = 0; i < 5; i++) { const x = (a * (2 + i % 3) + i * 83) % 400 - 60 | 0, y = 14 + i * 47 % 104, w = 34 + i * 7; if (desenhoCeu >= 0 && i % 2) continue; r('#ffffffb0', x, y + 5, w, 7, x + 7, y, w / 2 | 0, 5, x + w / 2 | 0, y + 2, w / 3 | 0, 3) }
+  if (desenhoCeu >= 0) g.drawImage(nuvem(desenhoCeu), Math.round(Math.sin(a / 5) * 4), -8);
+  for (let i = 0; i < 3; i++) { const x = (a * 14 + i * 13) % 460 - 60 | 0, y = 30 + i * 6 + Math.round(Math.sin(a + i) * 3), b = Math.sin(a * 7 + i) > 0 ? -1 : 1; r('#35406b', x, y, 2, 1, x - 2, y + b, 2, 1, x + 2, y + b, 2, 1) } // passarinhos
+}
+const acharConstelacao = () => { desenhoCeu = (desenhoCeu + 1) % CONSTELACOES.length; enviar({ t: 'ceu', i: desenhoCeu }); aviso('Você achou ' + desenhoNoCeu() + '.') };
+function ceuDeNoite(g, t) {
+  const r = rets(g), agora = Date.now();
+  g.drawImage(ceuPronto ||= (() => { const m = tela(320, 200), c = m.getContext('2d'), q = rets(c);
+    ['#0b0f2e', '#10153a', '#161b47', '#1e2354', '#282b62', '#35346f'].forEach((cor, i) => q(cor, 0, i * 26, 320, 70));
+    for (let i = 0; i < 260; i++) { const n = mistura(i + 11), x = n % 320; c.globalAlpha = .05; q('#b9a6ff', x - 12, 118 - x * .33 + mistura(i + 900) % 34 - 17 | 0, 26, 5) } c.globalAlpha = 1; // via láctea
+    for (let i = 0; i < 330; i++) { const x = mistura(i * 3 + 1) % 320, y = mistura(i * 7 + 5) % 176; q(['#6f78b8', '#8f97d0', '#c9d0ff', '#ffe9c2'][i % 4], x, y, 1, 1) }
+    return m })(), 0, 0);
+  for (let i = 0; i < 26; i++) { const x = 8 + mistura(i * 13 + 2) % 304, y = 6 + mistura(i * 17 + 3) % 130, b = calmo ? 1 : Math.sin(t / 700 + i * 2); r('#fff', x, y, 1, 1); if (b > .2) r('#ffffff90', x - 1, y, 3, 1, x, y - 1, 1, 3) }
+  if (desenhoCeu >= 0) for (const l of CONSTELACOES[desenhoCeu][1]) for (let i = 0; i < l.length; i += 2) {
+    if (i) { const x0 = l[i-2], y0 = l[i-1], n = Math.hypot(l[i] - x0, l[i+1] - y0) / 3 | 0; for (let k = 1; k < n; k++) r('#d3daff', x0 + (l[i] - x0) * k / n | 0, y0 + (l[i+1] - y0) * k / n | 0, 1, 1) }
+    r('#fff', l[i] - 1, l[i+1], 3, 1, l[i], l[i+1] - 1, 1, 3); r('#ffffff50', l[i] - 2, l[i+1], 5, 1, l[i], l[i+1] - 2, 1, 5) }
+  const p = agora % 9000 / 1000, n = mistura(Math.floor(agora / 9000)); // estrela cadente, a mesma para os dois
+  if (p < 1.1 && !calmo) { const x = 110 + n % 190 - p * 120, y = 10 + n % 47 + p * 52; for (let k = 0; k < 22; k++) { g.globalAlpha = (1 - k / 22) * Math.min(1, (1.1 - p) * 4); r('#fff', x + k * 1.6 | 0, y - k * .7 | 0, k < 3 ? 2 : 1, k < 3 ? 2 : 1) } g.globalAlpha = 1 }
+}
+function ceuDaRede(g, t) {
+  const r = rets(g), n = ceuNoturno(), luzDia = n ? 0 : .3; n ? ceuDeNoite(g, t) : ceuDeDia(g, t);
+  for (const [x0, d] of [[0, 1], [320, -1]]) for (let i = 0; i < 9; i++) { const w = 58 - i * 6 + mistura(i + (d > 0 ? 40 : 70)) % 12, y = 192 - i * 15; r(n ? '#0a1626' : '#2f6b57', d > 0 ? 0 : 320 - w, y, w, 16); r(n ? '#12263a' : '#3f8f6b', d > 0 ? w - 8 : 320 - w + 2, y + 3, 6, 4) } // copas das árvores
+  const c = casa.cores.rede, m = sombrear; for (let x = 36; x < 284; x += 2) r(m(c, luzDia - .55), x, 176 - Math.sin((x - 36) / 248 * Math.PI) * 14 | 0, 2, 40);
+  deCostas(g);
+  for (let x = 36; x < 284; x += 2) { const y = 146 + Math.sin((x - 36) / 248 * Math.PI) * 14 | 0; r('#1a0d18', x, y - 1, 2, 1); r(m((x - 36) % 32 < 8 ? '#fff1ea' : c, luzDia - .35), x, y, 2, 60); r(m(c, luzDia - .1), x, y, 2, 2) }
+}
 function fogueira(g, t) {
   const r = rets(g), s = calmo ? 1 : t / 1000; r('#35102a40', 140, 176, 40, 4); for (let i = 0; i < 7; i++) r(i % 2 ? '#8b93a8' : '#6b738a', 141 + i * 5.5 | 0, 172 + (i % 6 ? 2 : 0), 6, 5); r('#5a2c22', 147, 168, 26, 4); r('#8d4835', 150, 165, 20, 4);
   if (fogo) [['#e2574c', 24, 148, 24], ['#ee8b34', 18, 151, 18], ['#ffd45c', 11, 154, 12]].forEach(([c, alt, x, w], q) => { for (let i = 0; i < w; i += 3) { const h = Math.round(alt * (1 - Math.abs((i + 1.5) / w - .5) * 1.6) * (.7 + .3 * Math.sin(s * (6 + q) + i))) + 2; r(c, x + i, 169 - h, 3, h) } });
@@ -529,7 +608,7 @@ function montar(g, c) {
   if (c === 'sala') { fundo(g); janela(g, 31, 14, eu.fuso, 0); janela(g, 211, 14, eu.fuso, 0) }
   if (c === 'cozinha') { fundoCozinha(g); janela(g, 42, 12, eu.fuso, 0); mesa(g) }
   if (c === 'quarto') { fundoQuarto(g); janela(g, 121, 9, eu.fuso, 0); abajur(g); colcha(g) }
-  if (c === 'quintal') { g.fillStyle = '#7cc4f0'; g.fillRect(0, 0, 320, 200); g.drawImage(quintalNovo(), 0, 0); varal(g); banco(g) }
+  if (c === 'quintal') { g.fillStyle = '#7cc4f0'; g.fillRect(0, 0, 320, 200); g.drawImage(quintalNovo(), 0, 0); varal(g); banco(g); redeTras(g); redeFrente(g) }
 }
 const quintalNovo = () => { const m = tela(320, 200); fundoQuintal(m.getContext('2d')); return m };
 const mapas = {};
@@ -577,7 +656,7 @@ function vitrola(g, t) {
 // vira: 1 olha para a direita. feliz: até quando está acordado, curtindo o carinho.
 const GATOS = [{ x: 254, y: 180, vira: 0, feliz: 0, comodo: 'sala' }, { x: 58, y: 188, vira: 1, feliz: 0, comodo: 'sala', manchas: true }];
 // O passeio sai do relógio do mundo, então os dois veem os gatos no mesmo lugar sem trocar mensagens.
-const LUGARES = [['sala', 200, 180], ['sala', 58, 188], ['sala', 262, 178], ['sala', 120, 172], ['cozinha', 60, 180], ['cozinha', 284, 160], ['cozinha', 110, 188], ['quarto', 132, 148, 1], ['quarto', 190, 150, 1], ['quarto', 84, 192], ['quarto', 262, 186], ['quintal', 206, 186], ['quintal', 104, 184], ['quintal', 74, 150]];
+const LUGARES = [['sala', 200, 180], ['sala', 58, 188], ['sala', 262, 178], ['sala', 120, 172], ['cozinha', 60, 180], ['cozinha', 284, 160], ['cozinha', 110, 188], ['quarto', 132, 148, 1], ['quarto', 190, 150, 1], ['quarto', 84, 192], ['quarto', 262, 186], ['quintal', 34, 182], ['quintal', 104, 184], ['quintal', 74, 150]];
 const FILA = ['quarto', 'sala', 'cozinha', 'quintal'], PORTAS = { sala: { quarto: 10, cozinha: 310 }, quarto: { sala: 310 }, cozinha: { sala: 10, quintal: 310 }, quintal: { cozinha: 10 } }, // os cômodos ficam em fila
   SONECA = 45000;
 const mistura = n => { n = Math.imul(n ^ n >>> 15, 0x2c1b3c6d); n = Math.imul(n ^ n >>> 12, 0x297a2d39); return (n ^ n >>> 15) >>> 0 };
@@ -709,8 +788,9 @@ const codigo = codigoDoLink() || guardada || [...crypto.getRandomValues(new Uint
 let salvo = null; try { salvo = JSON.parse(ler('duas-janelas')) } catch {}
 const eu = { comodo: 'sala', nome: texto(salvo?.nome, 16), visual: salvo ? limparVisual(salvo.visual) : sorteio(), x: 130, y: 172, lado: 0, passo: 0, sentado: false, fuso: new Date().getTimezoneOffset(), el: $('balaoEu') };
 let par = null, dentro = false, cortina = 1, alvo = null, coracoes = [], junto = null;
-const ASSENTOS = { sala: [148, 172], cozinha: [164, 248], quarto: [148, 172], quintal: [146, 174] }, SENTADO_Y = { sala: 128, cozinha: 176, quarto: 130, quintal: 151 }; // no quarto, sentado é deitado
+const ASSENTOS = { sala: [148, 172], cozinha: [164, 248], quarto: [148, 172], quintal: [146, 174, 246, 274] }, SENTADO_Y = { sala: 128, cozinha: 176, quarto: 130, quintal: 151 }; // no quarto, sentado é deitado
 const ONDE = { sala: 'na sala', cozinha: 'na cozinha', quarto: 'no quarto', quintal: 'no quintal' };
+const assentos = rede => ASSENTOS[eu.comodo].filter(a => eu.comodo !== 'quintal' || a > 210 === !!rede), alturaDo = x => eu.comodo === 'quintal' && x > 210 ? 176 : SENTADO_Y[eu.comodo];
 const perto = () => par && par.comodo === eu.comodo;
 
 history.replaceState(null, '', '#sala-' + codigo); // copiar o endereço do navegador também vale como convite
@@ -874,6 +954,7 @@ function receber(m) {
   if (m.t === 'item') { const i = porItem(m.item); if (i && m.novo && !i.fora) aviso(par.nome + (i.tipo === 'pagina' ? ' escreveu no caderno.' : ' colou um bilhete na geladeira.')) }
   if (m.t === 'luz') luz = !!m.liga;
   if (m.t === 'tv') { lerTv(m.tv); aviso(par.nome + (tv.liga ? ' colocou na TV: ' + CANAIS[tv.canal][0] + '.' : ' desligou a TV.')) }
+  if (m.t === 'ceu') { desenhoCeu = Math.floor(lim(m.i, 0, CONSTELACOES.length - 1)); if (naRede(eu)) aviso(par.nome + ' achou ' + desenhoNoCeu() + '.') }
   if (m.t === 'fogo') { fogo = !!m.liga; aviso(par.nome + (fogo ? ' acendeu a fogueira.' : ' apagou a fogueira.')) }
   if (m.t === 'flor' && lerFlor(m.i, m.flor)) { if (m.ato === 'colheu') { aviso(par.nome + ' colheu uma flor para você.'); soltar(par) } else if (m.ato === 'plantou') aviso(par.nome + ' plantou uma flor no quintal.'); else if (m.ato === 'regou') aviso(jardim[m.i].fase === 3 ? par.nome + ' regou e a flor abriu!' : par.nome + ' regou uma flor.') }
   if (m.t === 'panela') { const antes = panela.fase; lerPanela(m.panela); const nome = RECEITAS[panela.receita][0].toLowerCase();
@@ -898,7 +979,7 @@ function mover(m) {
   par.ax = lim(m.x, 14, 306, 160); par.ay = lim(m.y, 126, 194, 170); par.sentado = !!m.sentado;
   if (mudou) { par.x = par.ax; par.y = par.ay; situacao() }
   // Se os dois escolheram o mesmo lugar ao mesmo tempo, a visita passa para o lado.
-  if (visita() && perto() && par.sentado && eu.sentado && Math.abs(par.ax - eu.x) < 10) { eu.x = ASSENTOS[eu.comodo].find(a => Math.abs(a - par.ax) > 10); mandarPos() }
+  if (visita() && perto() && par.sentado && eu.sentado && Math.abs(par.ax - eu.x) < 10) { eu.x = assentos(naRede(eu)).find(a => Math.abs(a - par.ax) > 10); mandarPos() }
 }
 const mandarPos = () => enviar({ t: 'pos', x: eu.x, y: eu.y, sentado: eu.sentado, comodo: eu.comodo });
 
@@ -927,12 +1008,12 @@ $('convite').onclick = async () => {
   try { await navigator.clipboard.writeText(link); $('convite').textContent = 'Convite copiado'; setTimeout(() => $('convite').textContent = 'Copiar convite', 2000) }
   catch { aviso('Copie este link: ' + link) }
 };
-function levantar() { if (eu.sentado) { eu.sentado = false; eu.y = eu.comodo === 'quarto' ? 174 : SENTADO_Y[eu.comodo] + 7; mandarPos() } }
-function sentar() {
-  const livre = ASSENTOS[eu.comodo].filter(a => !(perto() && par.sentado && Math.abs(par.ax - a) < 10)).sort((a, b) => Math.abs(a - eu.x) - Math.abs(b - eu.x))[0];
-  const cama = eu.comodo === 'quarto', fim = () => { eu.sentado = true; eu.x = livre; eu.y = SENTADO_Y[eu.comodo]; if (perto() && par.sentado) mover({ x: par.ax, y: par.ay, sentado: true, comodo: par.comodo }) };
+function levantar() { if (eu.sentado) { eu.sentado = false; eu.y = eu.comodo === 'quarto' ? 174 : alturaDo(eu.x) + 7; mandarPos() } }
+function sentar(rede) {
+  const livre = assentos(rede).filter(a => !(perto() && par.sentado && Math.abs(par.ax - a) < 10)).sort((a, b) => Math.abs(a - eu.x) - Math.abs(b - eu.x))[0];
+  const cama = eu.comodo === 'quarto', fim = () => { eu.sentado = true; eu.x = livre; eu.y = alturaDo(livre); if (perto() && par.sentado) mover({ x: par.ax, y: par.ay, sentado: true, comodo: par.comodo }) };
   if (cama) ir(livre, 170, () => { alvo = { x: livre, y: SENTADO_Y.quarto, fim } }); // entra pelo pé da cama, por baixo da colcha
-  else ir(livre, SENTADO_Y[eu.comodo] + 5, fim);
+  else ir(livre, alturaDo(livre) + 5, fim);
 }
 function ir(x, y, fim) { levantar(); junto = null; alvo = { x: lim(x, 14, 306), y: lim(y, 132, 194), fim } }
 function mudarComodo(c, x) { eu.comodo = c; eu.x = x; eu.y = 138; eu.sentado = false; alvo = junto = null; escuro = 1; mandarPos(); placas(); if (par) situacao(); fecharPainel(); if (decorando) decorar(true) }
@@ -953,9 +1034,9 @@ function carinho(i) {
   som.ronronar();
 }
 function mudarPanela(m, comeu) { Object.assign(panela, m); enviar({ t: 'panela', panela: panelaMsg(), comeu: !!comeu }) }
-const assento = () => eu.sentado ? ['Levantar', levantar] : [eu.comodo === 'quarto' ? 'Deitar' : 'Sentar', sentar];
+const assento = () => eu.sentado ? ['Levantar', levantar] : [eu.comodo === 'quarto' ? 'Deitar' : 'Sentar', () => sentar()];
 const tvAcoes = () => tv.liga ? [['Outro canal', () => mudarTv({ canal: (tv.canal + 1) % CANAIS.length })], ['Desligar a TV', () => { menu = ''; mudarTv({ liga: false }) }]] : [['Ligar a TV', () => mudarTv({ liga: true })]];
-const sofaAcoes = () => !eu.sentado ? [[tv.liga ? 'Sentar para assistir' : 'Sentar', sentar]] : menu === 'tv' && tv.liga ? [...tvAcoes(), ['Voltar', () => { menu = '' }]] : [assento(), ...(tv.liga ? [['TV', () => { menu = 'tv' }]] : tvAcoes())];
+const sofaAcoes = () => !eu.sentado ? [[tv.liga ? 'Sentar para assistir' : 'Sentar', () => sentar()]] : menu === 'tv' && tv.liga ? [...tvAcoes(), ['Voltar', () => { menu = '' }]] : [assento(), ...(tv.liga ? [['TV', () => { menu = 'tv' }]] : tvAcoes())];
 const fogoAcao = () => [fogo ? 'Apagar a fogueira' : 'Acender a fogueira', () => { fogo = !fogo; enviar({ t: 'fogo', liga: fogo }) }];
 const luzAcao = () => [luz ? 'Apagar a luz' : 'Acender a luz', () => { luz = !luz; enviar({ t: 'luz', liga: luz }) }];
 // x, y: onde se fica para usar; rx, ry: alcance; caixa: área que se toca na cena
@@ -989,6 +1070,7 @@ const OBJETOS = {
     { x: 160, y: 154, rx: 42, ry: 11, caixa: [122, 130, 198, 153], acoes: () => [assento(), ...(eu.sentado ? [fogoAcao()] : [])] },
     { x: 160, y: 184, rx: 34, ry: 12, caixa: [138, 154, 182, 180], acoes: () => [fogoAcao()] },
     { x: 254, y: 146, rx: 46, ry: 14, caixa: [206, 96, 300, 140], acoes: canteiroAcoes },
+    { x: 260, y: 184, rx: 50, ry: 12, caixa: [206, 141, 314, 186], acoes: () => eu.sentado ? [assento(), [ceuNoturno() ? 'Constelação' : 'Desenho nas nuvens', acharConstelacao]] : [['Deitar na rede', () => sentar(true)]] },
   ],
 };
 let menu = '', acoesAgora = [], acoesTexto = '', objAntes = null, escuro = 0;
@@ -1154,7 +1236,7 @@ function quadro(t) {
   g.drawImage(cenarios[eu.comodo], 0, 0);
   document.querySelectorAll('.placa').forEach(q => { q.hidden = !sala || cine });
   if (sala) { janela(g, 31, 14, eu.fuso, 0); janela(g, 211, 14, par ? par.fuso : 0, cortina); vitrola(g, t); if (tv.liga) g.drawImage(naTv(), 58, 88, 38, 21) }
-  else if (eu.comodo === 'quintal') { varal(g); coisas.push([136, () => canteiro(g)], [149, () => banco(g)], [178, () => fogueira(g, t)]) }
+  else if (eu.comodo === 'quintal') { varal(g); coisas.push([136, () => canteiro(g)], [149, () => banco(g)], [170, () => redeTras(g)], [177, () => redeFrente(g)], [178, () => fogueira(g, t)]) }
   else if (eu.comodo === 'quarto') { janela(g, 121, 9, eu.fuso, 0); abajur(g); coisas.push([165, () => colcha(g)]) }
   else { janela(g, 42, 12, eu.fuso, 0); panelaNoFogao(g, t); postits(g); coisas.push([150, () => cadeiras(g)], [175, () => mesa(g)]) }
   for (const q of GATOS) if (q.comodo === eu.comodo) coisas.push([q.cama || (q.anda && eu.comodo === 'quarto' && q.x > 106 && q.x < 214 && q.y < 181 && q.y > 140) ? Math.max(q.y, 166) : q.y, () => gato(g, t, q)]);
@@ -1182,15 +1264,15 @@ function quadro(t) {
     g.fillStyle = '#0c1038a8'; g.fillRect(0, 0, 320, 200); janela(g, 121, 9, eu.fuso, 0);
     for (const q of [eu, par]) if (q?.sentado && !q.passo && q.comodo === 'quarto') sono(g, q.x, q.y, t + (q === eu ? 0 : 900));
   }
-  const hora = relogio(eu.fuso).h; if (eu.comodo === 'quintal' && !decorando && (hora < 5 || hora >= 20)) anoitecer(g);
-  if (cine) cinema(g, t);
-  coracoes = coracoes.filter(c => (c.v += dt) < 1.8); coracoes.filter(c => c.comodo === eu.comodo).forEach(c => coracao(g, (cine ? 160 + (c.x - 160) * 2.6 : c.x) + (calmo ? 0 : Math.sin(c.v * 5 + c.x) * 3), c.y + (cine ? 42 : 0) - (calmo ? 0 : c.v * 20), Math.min(1, (1.8 - c.v) * 2)));
+  if (eu.comodo === 'quintal' && !decorando && ehNoite(relogio(eu.fuso).h)) anoitecer(g);
+  if (cine) sala ? cinema(g, t) : ceuDaRede(g, t);
+  coracoes = coracoes.filter(c => (c.v += dt) < 1.8); coracoes.filter(c => c.comodo === eu.comodo).forEach(c => coracao(g, (cine ? 160 + (c.x - (sala ? 160 : 260)) * 2.6 : c.x) + (calmo ? 0 : Math.sin(c.v * 5 + c.x) * 3), c.y + (cine ? sala ? 42 : -14 : 0) - (calmo ? 0 : c.v * 20), Math.min(1, (1.8 - c.v) * 2)));
   if (escuro > 0) { g.fillStyle = '#35102a'; g.globalAlpha = escuro; g.fillRect(0, 0, 320, 200); g.globalAlpha = 1; escuro -= dt * 3 }
   for (const q of [eu, par]) q?.el.classList.toggle('digita', q.digita > Date.now());
   if (decorando) acender(g, t);
   const sobe = mostrarAcoes();
   if (par) par.el.hidden = !perto();
-  for (const q of [eu, par]) if (q && !q.el.hidden && (q.el.firstChild || q.digita > Date.now())) { const naTela = cine && q.sentado, qx = naTela ? noSofa(q) : q.x, qy = naTela ? 168 : q.y, w = q.el.offsetWidth / 2 / $('palco').clientWidth * 100; q.el.style.left = lim(qx / 3.2, w + 1, 99 - w) + '%'; q.el.style.top = Math.max((qy - 46 - (q === eu || Math.abs(q.x - eu.x) < 60 ? sobe : 0)) / 2, q.el.offsetHeight / $('palco').clientHeight * 100) + '%' }
+  for (const q of [eu, par]) if (q && !q.el.hidden && (q.el.firstChild || q.digita > Date.now())) { const naTela = cine && naVista(q), qx = naTela ? noSofa(q) : q.x, qy = naTela ? sala ? 168 : 160 : q.y, w = q.el.offsetWidth / 2 / $('palco').clientWidth * 100; q.el.style.left = lim(qx / 3.2, w + 1, 99 - w) + '%'; q.el.style.top = Math.max((qy - 46 - (q === eu || Math.abs(q.x - eu.x) < 60 ? sobe : 0)) / 2, q.el.offsetHeight / $('palco').clientHeight * 100) + '%' }
 }
 placas(); requestAnimationFrame(quadro);
 }
